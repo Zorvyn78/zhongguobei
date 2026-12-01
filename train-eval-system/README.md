@@ -36,11 +36,11 @@
 
 ## 三、Windows 快速启动
 
-```bash
-# 方式一：双击 run.bat（首次会自动建虚拟环境并装依赖）
+```bat
+:: 方式一：双击 run.bat（首次自动建虚拟环境、装依赖，之后直接启动）
 run.bat
 
-# 方式二：手动
+:: 方式二：手动
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python run.py 8000
@@ -48,9 +48,30 @@ python -m venv .venv
 
 浏览器访问 <http://127.0.0.1:8000> ，默认已内置 1 个实训任务、1 套评价指标体系与 3 份演示成果。
 
-**已配置好环境的情况下**（本目录自带 `.venv`），直接执行：
+**遇到任何启动问题，先跑环境自检：**
 
-```bash
+```bat
+.venv\Scripts\python doctor.py
+```
+
+它会逐项检查 Python 版本、依赖、目录写权限、**中文字体（PDF 是否变方块）**、端口占用、大模型配置，并给出可照做的修复建议。
+
+`run.bat` 已处理的 Windows 常见故障：
+
+| 故障 | 处理 |
+| --- | --- |
+| 没装 Python / 没加 PATH | 自动尝试 `python` → `py -3` 启动器兜底，都没有则提示安装方法 |
+| pip 镜像不通 | 清华 → 阿里云 → 官方源三级回退 |
+| 端口被占用 | `run.py` 自动向后找空闲端口，控制台打印真实地址 |
+| 报错窗口一闪而过 | 所有失败路径都有 `pause` 等待按键 |
+| 中文乱码 | 内置 `chcp 65001` |
+| 上传文件名含非法字符 | 服务端自动清洗（`\ / : * ? " < > \|`、`CON/PRN`、超长名） |
+
+> 远程桌面/服务器场景可禁止自动弹浏览器：`set NO_BROWSER=1` 或 `python run.py 8000 --no-browser`。
+
+**已配置好环境的情况下**，直接执行：
+
+```bat
 .venv\Scripts\python run.py 8000
 ```
 
@@ -75,13 +96,30 @@ chmod +x run.sh
 
 ### 大模型配置示例
 
-| 服务 | Base URL | 模型名 |
-| --- | --- | --- |
-| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` |
-| 通义千问 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` |
-| 智谱 | `https://open.bigmodel.cn/api/paas/v4` | `glm-4-flash` |
-| Ollama（本机） | `http://127.0.0.1:11434/v1` | `qwen2.5:7b` |
-| vLLM（龙芯内网） | `http://<ip>:8000/v1` | 自定 |
+在「系统设置」页可直接选择**服务商预设**，地址与模型自动填充：
+
+| 服务 | Base URL | 模型名 | 视觉模型 |
+| --- | --- | --- | --- |
+| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` | — |
+| 通义千问（百炼） | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` | `qwen-vl-max` |
+| 智谱 GLM | `https://open.bigmodel.cn/api/paas/v4` | `glm-4-flash` | `glm-4v-flash` |
+| 豆包（火山方舟） | `https://ark.cn-beijing.volces.com/api/v3` | `doubao-pro-32k` | `doubao-vision-lite` |
+| Kimi | `https://api.moonshot.cn/v1` | `moonshot-v1-8k` | — |
+| Ollama（本机） | `http://127.0.0.1:11434/v1` | `qwen2.5:7b` | `llava:7b` |
+| vLLM（龙芯内网） | `http://<ip>:8000/v1` | 自定 | — |
+
+**环境变量方式（推荐服务器部署，密钥不落盘）**
+
+```bat
+set TRAINEVAL_API_KEY=sk-你的密钥
+set TRAINEVAL_ENABLED=1
+set TRAINEVAL_BASE_URL=https://api.deepseek.com/v1
+set TRAINEVAL_MODEL=deepseek-chat
+```
+
+全部可用环境变量：`TRAINEVAL_API_KEY` / `TRAINEVAL_BASE_URL` / `TRAINEVAL_MODEL` / `TRAINEVAL_ENABLED` / `TRAINEVAL_VISION_MODEL` / `TRAINEVAL_VISION_ENABLED` / `TRAINEVAL_TEACHER_WEIGHT` / `TRAINEVAL_TIMEOUT`。优先级：环境变量 > `data/config.json` > 内置默认值。
+
+> 错误提示已中文化：401 提示 Key 无效、404 提示 Base URL 漏 `/v1`、连接被拒绝提示本地 Ollama 未启动、证书错误提示代理或系统时间。不再需要猜 HTTP 状态码含义。
 
 ---
 
@@ -90,20 +128,23 @@ chmod +x run.sh
 ```
 train-eval-system/
 ├── app/
-│   ├── main.py          # FastAPI 路由（成果/任务/指标/评价/报表/设置）
-│   ├── db.py            # SQLite 建表、初始化种子数据、配置读写
+│   ├── main.py          # FastAPI 路由（成果/任务/指标/评价/报表/设置）+ 上传文件名清洗
+│   ├── db.py            # SQLite 建表、初始化种子数据、配置读写（含环境变量覆盖）
 │   ├── parsers.py       # Word/PDF/代码/截图 解析与静态特征提取
 │   ├── evaluator.py     # 覆盖度核查、步骤核查、漏洞规则、评分引擎（LLM + 规则）
-│   ├── llm.py           # OpenAI 协议客户端（仅用标准库 urllib）
-│   ├── reports.py       # Excel / PDF 报表生成（含图表与中文字体）
+│   ├── llm.py           # OpenAI 协议客户端 + 7 家服务商预设 + 错误中文化
+│   ├── reports.py       # Excel / PDF 报表生成（含图表与三级中文字体兜底）
 │   └── static/          # index.html / style.css / app.js
 ├── data/                # 运行期生成：train_eval.db、uploads/、config.json
-├── samples/             # 3 份演示成果（Word / Python / txt）
-├── docs/                # 部署文档、参赛文档提纲、界面截图
-├── run.py               # 启动入口（自动打开浏览器）
+├── samples/             # 演示成果（Word / Python / txt / 截图）
+├── docs/                # 部署文档、模块说明、参赛文档提纲、界面截图
+├── doctor.py            # 环境自检（Python/依赖/权限/字体/端口/大模型）
+├── run.py               # 启动入口（端口自动避让、可选免开浏览器）
 ├── run.bat / run.sh     # Windows / 麒麟 一键启动
-└── requirements.txt
+└── requirements.txt     # (+ requirements-loongarch.txt 龙芯专用)
 ```
+
+> 想快速搞懂每个文件在干什么、各函数职责是什么，看 [`docs/模块说明.md`](docs/模块说明.md)（含完整数据流图与 28 个接口表）。
 
 ## 七、主要接口
 

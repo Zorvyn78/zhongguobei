@@ -163,6 +163,37 @@ DEFAULT_CONFIG = {
     "vision_model": "",
 }
 
+# 环境变量覆盖表：适合服务器/容器部署，避免把密钥写进 data/config.json
+# 优先级：环境变量 > data/config.json > 内置默认值
+ENV_OVERRIDES = {
+    "TRAINEVAL_BASE_URL": ("base_url", str),
+    "TRAINEVAL_API_KEY": ("api_key", str),
+    "TRAINEVAL_MODEL": ("model", str),
+    "TRAINEVAL_VISION_MODEL": ("vision_model", str),
+    "TRAINEVAL_TEMPERATURE": ("temperature", float),
+    "TRAINEVAL_TIMEOUT": ("timeout", int),
+    "TRAINEVAL_TEACHER_WEIGHT": ("teacher_weight", float),
+    "TRAINEVAL_ENABLED": ("enabled", bool),
+    "TRAINEVAL_VISION_ENABLED": ("vision_enabled", bool),
+}
+
+_TRUE = {"1", "true", "yes", "on", "y", "是"}
+
+
+def _apply_env(cfg):
+    for env_name, (key, caster) in ENV_OVERRIDES.items():
+        raw = os.environ.get(env_name)
+        if raw is None or not str(raw).strip():
+            continue
+        try:
+            if caster is bool:
+                cfg[key] = str(raw).strip().lower() in _TRUE
+            else:
+                cfg[key] = caster(raw)
+        except (TypeError, ValueError):
+            pass
+    return cfg
+
 
 def load_config():
     cfg = dict(DEFAULT_CONFIG)
@@ -172,7 +203,7 @@ def load_config():
                 cfg.update(json.load(f))
         except Exception:
             pass
-    return cfg
+    return _apply_env(cfg)
 
 
 def save_config(cfg):

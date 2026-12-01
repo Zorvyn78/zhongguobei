@@ -59,18 +59,19 @@ python -m venv .venv
 ```
 .
 ├── train-eval-system/              应用系统
-│   ├── run.py / run.bat / run.sh   启动脚本（Windows / 麒麟）
+│   ├── run.py / run.bat / run.sh   启动脚本（Windows / 麒麟；端口自动避让）
+│   ├── doctor.py                   环境自检（依赖/权限/字体/端口/大模型）
 │   ├── requirements.txt            7 个纯 Python 依赖
 │   ├── app/
-│   │   ├── main.py                 FastAPI 路由（20+ 接口）
-│   │   ├── db.py                   SQLite 数据层（无 ORM）
-│   │   ├── parsers.py              Word / PDF / 代码 / 图片解析
-│   │   ├── evaluator.py            评价引擎：覆盖率、完整性、漏洞、评分
-│   │   ├── llm.py                  OpenAI 协议客户端 + 多模态截图识别
-│   │   ├── reports.py              Excel / PDF 报表与图表
+│   │   ├── main.py                 FastAPI 路由（28 接口）+ 上传文件名安全清洗
+│   │   ├── db.py                   SQLite 数据层（无 ORM）+ 环境变量配置覆盖
+│   │   ├── parsers.py              Word / PDF / 代码 / 图片解析（多编码兜底）
+│   │   ├── evaluator.py            评价引擎：覆盖率、完整性、漏洞、评分（LLM + 规则双引擎）
+│   │   ├── llm.py                  OpenAI 协议客户端 + 7 家服务商预设 + 错误中文化
+│   │   ├── reports.py              Excel / PDF 报表与图表（三级中文字体兜底）
 │   │   └── static/                 原生 HTML/CSS/JS（零构建、可离线）
 │   ├── data/                       演示数据库与上传文件（已随仓库提交）
-│   ├── docs/                       部署文档、参赛文档提纲、演示视频分镜脚本
+│   ├── docs/                       部署文档、模块说明、参赛文档提纲、演示视频分镜脚本
 │   └── samples/                    可直接上传的示例成果
 └── 实训评价系统答辩演示/            答辩演示 PPT（12 页）与源文件
 ```
@@ -82,7 +83,8 @@ python -m venv .venv
 | 文档 | 路径 |
 |---|---|
 | 产品说明与接口表 | [train-eval-system/README.md](train-eval-system/README.md) |
-| 部署文档（Windows / 麒麟双路径） | [train-eval-system/docs/部署文档.md](train-eval-system/docs/部署文档.md) |
+| **模块说明（每个文件/函数在干什么）** | [train-eval-system/docs/模块说明.md](train-eval-system/docs/模块说明.md) |
+| 部署文档（Windows / 麒麟双路径 + 排障表） | [train-eval-system/docs/部署文档.md](train-eval-system/docs/部署文档.md) |
 | 参赛文档提纲（5 份文档 + PPT + 视频） | [train-eval-system/docs/参赛文档提纲.md](train-eval-system/docs/参赛文档提纲.md) |
 | 演示视频分镜脚本（7 分钟） | [train-eval-system/docs/演示视频分镜脚本.md](train-eval-system/docs/演示视频分镜脚本.md) |
 

@@ -603,6 +603,31 @@ async function delRubric(id) {
 }
 
 /* ------------------------- 设置 ------------------------- */
+let PROVIDERS = [];
+
+async function loadProviders() {
+  try {
+    const r = await api("/api/llm/providers");
+    PROVIDERS = r.providers || [];
+    const sel = $("#stPreset");
+    sel.innerHTML = '<option value="">— 手动填写 —</option>' +
+      PROVIDERS.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join("");
+  } catch (e) { /* 预设加载失败不影响手动配置 */ }
+}
+
+$("#stPreset").onchange = () => {
+  const i = $("#stPreset").value;
+  const hint = $("#stPresetHint");
+  if (i === "") { hint.textContent = ""; return; }
+  const p = PROVIDERS[Number(i)];
+  if (!p) return;
+  $("#stBase").value = p.base_url || "";
+  $("#stModel").value = p.model || "";
+  if (p.vision_model) $("#stVisionModel").value = p.vision_model;
+  hint.innerHTML = `${esc(p.note || "")}` +
+    (p.key_url ? ` · 获取密钥：<a href="${esc(p.key_url)}" target="_blank" rel="noopener">${esc(p.key_url)}</a>` : "");
+};
+
 async function loadSettings() {
   const c = await api("/api/settings");
   $("#stEnabled").value = c.enabled ? "1" : "0";
@@ -614,6 +639,14 @@ async function loadSettings() {
   $("#stVision").value = c.vision_enabled ? "1" : "0";
   $("#stVisionModel").value = c.vision_model || "";
   $("#stWeight").value = c.teacher_weight ?? 0.3;
+  // 若当前配置命中某个预设，则选中它，方便用户看清自己接的是哪家
+  const sel = $("#stPreset");
+  const idx = PROVIDERS.findIndex((p) => p.base_url === (c.base_url || "").replace(/\/+$/, ""));
+  sel.value = idx >= 0 ? String(idx) : "";
+  if (idx >= 0) sel.onchange();
+  if ((c.from_env || []).length) {
+    $("#testOut").innerHTML = `<span class="badge warn">注意</span> 以下配置来自环境变量，页面保存不会覆盖：${esc((c.from_env || []).join("、"))}`;
+  }
   const tag = c.enabled && c.api_key_set ? `已接入 ${c.model}` : "未配置（规则引擎）";
   $("#llmTag").textContent = tag;
 }
@@ -652,6 +685,7 @@ $("#mask").addEventListener("click", () => { if ($("#modal").classList.contains(
 /* ------------------------- 启动 ------------------------- */
 (async function init() {
   $("#envTag").textContent = navigator.userAgent.includes("Windows") ? "Windows Server" : "Linux";
+  await loadProviders();
   try {
     const r = await api("/api/settings");
     $("#llmTag").textContent = r.enabled && r.api_key_set ? "已接入 " + r.model : "未配置（规则引擎）";

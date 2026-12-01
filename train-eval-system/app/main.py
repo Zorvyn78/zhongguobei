@@ -19,6 +19,34 @@ STATIC_DIR = os.path.join(BASE_DIR, "app", "static")
 app = FastAPI(title="智能实训评价系统", version="1.0.0")
 db.init_db()
 
+# Windows 文件名非法字符与保留设备名（Linux 上同样清洗，保证跨平台一致）
+_BAD_CHARS = set('<>:"/\\|?*')
+_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {f"LPT{i}" for i in range(1, 10)}
+
+
+def safe_filename(raw, max_len=120):
+    """把用户上传的原始文件名清洗成跨平台合法的文件名。
+
+    解决 Windows 上的三类真实故障：
+      1. 文件名含 \\ / : * ? " < > | 等非法字符 → open() 抛 OSError；
+      2. 文件名是 CON/PRN/NUL 等保留设备名 → 写入被系统拒绝；
+      3. 文件名过长 → Windows MAX_PATH(260) 溢出。
+    """
+    name = os.path.basename(str(raw or "").replace("\\", "/")).strip()
+    if not name:
+        return "unnamed"
+    stem, ext = os.path.splitext(name)
+
+    def clean(s):
+        return "".join("_" if (c in _BAD_CHARS or ord(c) < 32) else c for c in s)
+
+    stem, ext = clean(stem).strip(" .") or "unnamed", clean(ext)
+    if stem.upper() in _RESERVED:
+        stem = "_" + stem
+    while len(stem) + len(ext) > max_len and len(stem) > 1:
+        stem = stem[:-1]
+    return stem + ext
+
 
 def _finalize(sub_id):
     sub = db.one("SELECT * FROM submissions WHERE id=?", (sub_id,))
@@ -204,7 +232,7 @@ async def create_submission(
     os.makedirs(folder, exist_ok=True)
     texts = []
     for uf in files:
-        name = os.path.basename(uf.filename or "unnamed")
+        name = safe_filename(uf.filename)
         stored = os.path.join(folder, name)
         n = 1
         while os.path.exists(stored):
@@ -371,11 +399,23 @@ def export_task_pdf(task_id: int = Query(...)):
 
 
 # ------------------------- 系统设置 -------------------------
+@app.get("/api/llm/providers")
+def llm_providers():
+    """常见大模型服务商预设，前端「系统设置」可一键填充"""
+    return {
+        "providers": llm.PROVIDERS,
+        "env_overrides": sorted(k for k in db.ENV_OVERRIDES if os.environ.get(k)),
+        "env_names": sorted(db.ENV_OVERRIDES.keys()),
+    }
+
+
 @app.get("/api/settings")
 def get_settings():
     cfg = db.load_config()
     cfg["api_key_set"] = bool(cfg.get("api_key"))
     cfg["api_key"] = ("*" * 8 + cfg["api_key"][-4:]) if cfg.get("api_key") else ""
+    # 标出哪些字段来自环境变量（服务器部署时更直观）
+    cfg["from_env"] = sorted(k for k in db.ENV_OVERRIDES if os.environ.get(k))
     return cfg
 
 

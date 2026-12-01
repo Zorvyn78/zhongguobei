@@ -284,7 +284,7 @@ def evaluate(sub):
         except Exception as e:
             comment = ""
             checks = checks or []
-            feats["llm_error"] = f"{type(e).__name__}: {e}"[:160]
+            feats["llm_error"] = llm.explain_error(e)[:200]
 
     if engine == "llm":
         by_name = {str(s.get("indicator", "")).strip(): s for s in scores}

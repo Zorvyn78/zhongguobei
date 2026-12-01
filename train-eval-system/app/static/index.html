@@ -173,6 +173,12 @@
                   <option value="1">开启（调用云端 / 本地大模型服务）</option>
                 </select>
               </label>
+              <label class="f"><span>服务商预设<span class="hint">选择后自动填充地址与模型，仍可手动改</span></span>
+                <select id="stPreset">
+                  <option value="">— 手动填写 —</option>
+                </select>
+              </label>
+              <div id="stPresetHint" class="muted" style="font-size:12.5px;margin:-6px 0 6px"></div>
               <label class="f"><span>接口地址 Base URL</span><input id="stBase" placeholder="https://api.deepseek.com/v1"></label>
               <label class="f"><span>API Key<span class="hint">留空则沿用已保存的密钥；本地模型可填任意值</span></span><input id="stKey" type="password" placeholder="sk-..."></label>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">

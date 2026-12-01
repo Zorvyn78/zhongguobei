@@ -1,0 +1,24 @@
+# 龙芯 LoongArch + 银河麒麟专用依赖清单
+# ---------------------------------------------------------------
+# 与 requirements.txt 功能完全一致，只有一处差异：
+#   pydantic 固定为 1.x（纯 Python 实现），不引入 pydantic-core。
+# 原因：pydantic-core 是 Rust 扩展，loongarch64 上通常没有预编译 wheel，
+# 需要 rustc 现场编译（麒麟源里不一定有合适版本的 Rust），是龙芯部署
+# 全程最容易失败的一步。本项目代码未使用 pydantic 的任何特性（无 BaseModel、
+# 无 model_dump 等），FastAPI 0.115 同时兼容 pydantic 1.x / 2.x，
+# 因此改用纯 Python 的 1.10 可完全避开该编译环节。
+#
+# 安装：pip install -r requirements-loongarch.txt
+# 系统级前置包（麒麟）：dnf install -y gcc python3-devel libxml2-devel libxslt-devel \
+#                       zlib-devel libjpeg-turbo-devel wqy-zenhei-fonts
+# 若 lxml / pillow 编译困难，可先 dnf install -y python3-lxml python3-pillow 再用
+# pip install --no-deps 补齐其余包。
+# ---------------------------------------------------------------
+fastapi==0.115.6
+pydantic==1.10.17
+uvicorn==0.34.0
+python-multipart==0.0.20
+python-docx==1.1.2
+pypdf==5.1.0
+openpyxl==3.1.5
+reportlab==4.2.5

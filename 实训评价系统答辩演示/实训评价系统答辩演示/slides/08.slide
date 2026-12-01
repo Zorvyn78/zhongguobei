@@ -1,0 +1,100 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, position: 'relative', background: '#FFFFFF' }}>
+    <Box style={{ position: 'absolute', left: 72, top: 26, width: 960, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.42)', letterSpacing: 2 }}>TECH · 评价引擎</Text>
+        <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#0F1B33', lineHeight: 1.3, marginTop: 6 }}>
+            双通道引擎：用得上大模型，也不怕大模型不在
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 122, width: 1136, height: 132, background: '#EEF3FF', borderRadius: 8, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ width: 118, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1A56DB' }}>通道 A</Text>
+            <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.6)', marginTop: 4 }}>大模型评价</Text>
+        </Box>
+        <Box style={{ width: 228, height: 92, background: '#FFFFFF', borderRadius: 6, padding: 12, flexDirection: 'column', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F1B33' }}>调用大模型</Text>
+            <Text style={{ fontSize: 11.5, color: 'rgba(15,27,51,0.6)', marginTop: 3 }}>OpenAI 协议，兼容 6 类服务</Text>
+        </Box>
+        <Text style={{ fontSize: 16, color: 'rgba(15,27,51,0.3)' }}>›</Text>
+        <Box style={{ width: 228, height: 92, background: '#FFFFFF', borderRadius: 6, padding: 12, flexDirection: 'column', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F1B33' }}>JSON 结构化输出</Text>
+            <Text style={{ fontSize: 11.5, color: 'rgba(15,27,51,0.6)', marginTop: 3 }}>核查项 + 指标分 + 评语</Text>
+        </Box>
+        <Text style={{ fontSize: 16, color: 'rgba(15,27,51,0.3)' }}>›</Text>
+        <Box style={{ width: 228, height: 92, background: '#FFFFFF', borderRadius: 6, padding: 12, flexDirection: 'column', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F1B33' }}>指标名容错匹配</Text>
+            <Text style={{ fontSize: 11.5, color: 'rgba(15,27,51,0.6)', marginTop: 3 }}>精确 / 包含 / 字符重合度</Text>
+        </Box>
+        <Text style={{ fontSize: 16, color: 'rgba(15,27,51,0.3)' }}>›</Text>
+        <Box style={{ width: 200, height: 92, background: '#1A56DB', borderRadius: 6, padding: 12, flexDirection: 'column', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#FFFFFF' }}>写入评分</Text>
+            <Text style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.85)', marginTop: 3 }}>含每条评分依据</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 262, width: 1136, flexDirection: 'row', alignItems: 'center' }}>
+        <Box style={{ width: 118 }} />
+        <Box style={{ height: 1, width: 1018, background: 'rgba(15,27,51,0.12)' }} />
+    </Box>
+    <Text style={{ position: 'absolute', left: 206, top: 266, fontSize: 12.5, color: '#1A56DB', background: '#FFFFFF', padding: '0 10px' }}>
+        未配置 Key ／ 超时 ／ 返回格式异常 → 自动降级，不中断流程
+    </Text>
+
+    <Box style={{ position: 'absolute', left: 72, top: 300, width: 1136, height: 132, background: 'rgba(15,27,51,0.04)', borderRadius: 8, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ width: 118, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0F1B33' }}>通道 B</Text>
+            <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.6)', marginTop: 4 }}>本地规则引擎</Text>
+        </Box>
+        <Box style={{ width: 228, height: 92, background: '#FFFFFF', borderRadius: 6, padding: 12, flexDirection: 'column', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F1B33' }}>静态特征提取</Text>
+            <Text style={{ fontSize: 11.5, color: 'rgba(15,27,51,0.6)', marginTop: 3 }}>行数 / 注释率 / 分支 / 标题</Text>
+        </Box>
+        <Text style={{ fontSize: 16, color: 'rgba(15,27,51,0.3)' }}>›</Text>
+        <Box style={{ width: 228, height: 92, background: '#FFFFFF', borderRadius: 6, padding: 12, flexDirection: 'column', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F1B33' }}>规则打分</Text>
+            <Text style={{ fontSize: 11.5, color: 'rgba(15,27,51,0.6)', marginTop: 3 }}>按指标类型匹配评分器</Text>
+        </Box>
+        <Text style={{ fontSize: 16, color: 'rgba(15,27,51,0.3)' }}>›</Text>
+        <Box style={{ width: 228, height: 92, background: '#FFFFFF', borderRadius: 6, padding: 12, flexDirection: 'column', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F1B33' }}>可解释结论</Text>
+            <Text style={{ fontSize: 11.5, color: 'rgba(15,27,51,0.6)', marginTop: 3 }}>给出命中片段与量化依据</Text>
+        </Box>
+        <Text style={{ fontSize: 16, color: 'rgba(15,27,51,0.3)' }}>›</Text>
+        <Box style={{ width: 200, height: 92, background: '#0F1B33', borderRadius: 6, padding: 12, flexDirection: 'column', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#FFFFFF' }}>离线可用</Text>
+            <Text style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.8)', marginTop: 3 }}>无外网也能演示全流程</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 456, width: 1136, flexDirection: 'row', gap: 20 }}>
+        <Box style={{ flex: 1, height: 116, border: '1px solid #E1E8F5', borderLeft: '3px solid #1A56DB', borderRadius: 4, padding: 14, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F1B33' }}>大模型只做“读与判”</Text>
+            <Text style={{ fontSize: 12.5, color: 'rgba(15,27,51,0.62)', lineHeight: 1.65, marginTop: 5 }}>
+                提示词锁定评审角色、证据引用要求与 JSON 结构，避免自由发挥导致分数漂移。
+            </Text>
+        </Box>
+        <Box style={{ flex: 1, height: 116, border: '1px solid #E1E8F5', borderLeft: '3px solid #1A56DB', borderRadius: 4, padding: 14, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F1B33' }}>降级是静默的</Text>
+            <Text style={{ fontSize: 12.5, color: 'rgba(15,27,51,0.62)', lineHeight: 1.65, marginTop: 5 }}>
+                用户只会看到“本次由规则引擎完成”，并在结果中标注引擎来源，不会出现白屏或报错。
+            </Text>
+        </Box>
+        <Box style={{ flex: 1, height: 116, border: '1px solid #E1E8F5', borderLeft: '3px solid #1A56DB', borderRadius: 4, padding: 14, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#0F1B33' }}>同一份数据两种视角</Text>
+            <Text style={{ fontSize: 12.5, color: 'rgba(15,27,51,0.62)', lineHeight: 1.65, marginTop: 5 }}>
+                结构化核查项两条通道都会输出，保证界面、报表、导出格式完全一致。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 606, width: 1136, paddingTop: 14, borderTop: '1px solid rgba(15,27,51,0.10)' }}>
+        <Text style={{ fontSize: 14, color: 'rgba(15,27,51,0.7)' }}>
+            两条通道共用同一套数据结构、同一套报表模板与同一个成绩融合公式——换引擎不换界面，断网也不改结论。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 660, width: 1136, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.35)' }}>智能实训评价系统</Text>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.35)' }}>08 / 12</Text>
+    </Box>
+</Slide>

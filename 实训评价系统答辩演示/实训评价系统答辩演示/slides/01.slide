@@ -1,0 +1,58 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, position: 'relative', background: '#FFFFFF', overflow: 'hidden' }}>
+    <Box style={{ position: 'absolute', left: 0, top: 0, width: 736, height: 720, background: '#0F1B33' }} />
+    <Box style={{ position: 'absolute', left: 0, top: 0, width: 736, height: 6, background: '#1A56DB' }} />
+
+    <Box style={{ position: 'absolute', left: 72, top: 62, width: 600, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.55)', letterSpacing: 3 }}>
+            第十五届中国软件杯　·　B 组　·　赛题 B1
+        </Text>
+        <Text style={{ fontSize: 66, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.24, marginTop: 26 }}>
+            基于大模型技术的<br />软件实训教学结果<br />检查评价与报表系统
+        </Text>
+        <Box style={{ width: 56, height: 5, background: '#1A56DB', marginTop: 30 }} />
+        <Text style={{ fontSize: 17, color: 'rgba(255,255,255,0.72)', lineHeight: 1.7, marginTop: 24, width: 520 }}>
+            成果上传 · 智能核查 · 多维评分 · 报表导出<br />把一份实训成果的验收，压缩成“上传 → 数秒出分”的一条流水线
+        </Text>
+        <Box style={{ flexDirection: 'row', gap: 10, marginTop: 34 }}>
+            <Box style={{ padding: '7px 14px', border: '1px solid rgba(255,255,255,0.24)', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>B/S 架构</Text>
+            </Box>
+            <Box style={{ padding: '7px 14px', border: '1px solid rgba(255,255,255,0.24)', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>LoongArch + 麒麟</Text>
+            </Box>
+            <Box style={{ padding: '7px 14px', border: '1px solid rgba(255,255,255,0.24)', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>可离线运行</Text>
+            </Box>
+        </Box>
+        <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 44 }}>
+            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>参赛团队</Text>
+            <Box style={{ width: 118, height: 1, background: 'rgba(255,255,255,0.28)', marginBottom: 3 }} />
+            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', marginLeft: 20 }}>指导教师</Text>
+            <Box style={{ width: 108, height: 1, background: 'rgba(255,255,255,0.28)', marginBottom: 3 }} />
+            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.32)', marginLeft: 20 }}>2026.11</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 786, top: 118, width: 452, flexDirection: 'column' }}>
+        <Box style={{ width: 452, height: 283, borderRadius: 6, overflow: 'hidden', boxShadow: '0 12px 32px rgba(15,27,51,0.18)', border: '1px solid #DCE4F2' }}>
+            <Image src="assets/dash.png" style={{ width: 452, height: 283, objectFit: 'cover' }} />
+        </Box>
+        <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.45)', marginTop: 10 }}>
+            数据总览 · 系统真实运行界面
+        </Text>
+        <Box style={{ flexDirection: 'row', gap: 26, marginTop: 40 }}>
+            <Box style={{ flexDirection: 'column' }}>
+                <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#1A56DB', fontFamily: 'Arial' }}>5</Text>
+                <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.55)', marginTop: 2 }}>赛题功能项全覆盖</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column' }}>
+                <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0F1B33', fontFamily: 'Arial' }}>2</Text>
+                <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.55)', marginTop: 2 }}>评价通道（大模型 / 规则）</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column' }}>
+                <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0F1B33', fontFamily: 'Arial' }}>3</Text>
+                <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.55)', marginTop: 2 }}>类报表一键导出</Text>
+            </Box>
+        </Box>
+    </Box>
+</Slide>

@@ -1,0 +1,74 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, position: 'relative', background: '#FFFFFF' }}>
+    <Box style={{ position: 'absolute', left: 72, top: 26, width: 900, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.42)', letterSpacing: 2 }}>FUNCTION 03 · 多维度评价</Text>
+        <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#0F1B33', lineHeight: 1.3, marginTop: 6 }}>
+            指标可改，权重可调，机器不越权
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 124, width: 596, height: 373, borderRadius: 6, overflow: 'hidden', border: '1px solid #DCE4F2', boxShadow: '0 10px 28px rgba(15,27,51,0.12)' }}>
+        <Image src="assets/teacher.png" style={{ width: 596, height: 373, objectFit: 'cover' }} />
+    </Box>
+    <Text style={{ position: 'absolute', left: 72, top: 507, fontSize: 12, color: 'rgba(15,27,51,0.45)' }}>
+        教师评分页：总分与单项均可覆盖，AI 分作为参考基线保留
+    </Text>
+
+    <Box style={{ position: 'absolute', left: 700, top: 124, width: 508, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0F1B33' }}>自定义指标体系（默认四维）</Text>
+
+        <Box style={{ marginTop: 12, border: '1px solid #E1E8F5', borderRadius: 6, overflow: 'hidden' }}>
+            <Box style={{ flexDirection: 'row', background: '#0F1B33', padding: '9px 12px' }}>
+                <Text style={{ width: 196, fontSize: 12, color: '#FFFFFF' }}>评价指标</Text>
+                <Text style={{ width: 70, fontSize: 12, color: '#FFFFFF' }}>权重</Text>
+                <Text style={{ width: 96, fontSize: 12, color: '#FFFFFF' }}>AI 评分</Text>
+                <Text style={{ width: 120, fontSize: 12, color: '#FFFFFF' }}>教师评分</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', padding: '9px 12px', borderTop: '1px solid #EEF2F8' }}>
+                <Text style={{ width: 196, fontSize: 13, color: '#0F1B33' }}>代码质量</Text>
+                <Text style={{ width: 70, fontSize: 13, color: 'rgba(15,27,51,0.7)' }}>30%</Text>
+                <Text style={{ width: 96, fontSize: 13, color: '#1A56DB', fontWeight: 'bold' }}>62.4</Text>
+                <Text style={{ width: 120, fontSize: 13, color: 'rgba(15,27,51,0.7)' }}>可覆盖</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', padding: '9px 12px', borderTop: '1px solid #EEF2F8', background: '#FAFCFF' }}>
+                <Text style={{ width: 196, fontSize: 13, color: '#0F1B33' }}>文档规范性</Text>
+                <Text style={{ width: 70, fontSize: 13, color: 'rgba(15,27,51,0.7)' }}>25%</Text>
+                <Text style={{ width: 96, fontSize: 13, color: '#1A56DB', fontWeight: 'bold' }}>63.0</Text>
+                <Text style={{ width: 120, fontSize: 13, color: 'rgba(15,27,51,0.7)' }}>可覆盖</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', padding: '9px 12px', borderTop: '1px solid #EEF2F8' }}>
+                <Text style={{ width: 196, fontSize: 13, color: '#0F1B33' }}>功能实现度</Text>
+                <Text style={{ width: 70, fontSize: 13, color: 'rgba(15,27,51,0.7)' }}>30%</Text>
+                <Text style={{ width: 96, fontSize: 13, color: '#1A56DB', fontWeight: 'bold' }}>65.0</Text>
+                <Text style={{ width: 120, fontSize: 13, color: 'rgba(15,27,51,0.7)' }}>可覆盖</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', padding: '9px 12px', borderTop: '1px solid #EEF2F8', background: '#FAFCFF' }}>
+                <Text style={{ width: 196, fontSize: 13, color: '#0F1B33' }}>步骤完整性</Text>
+                <Text style={{ width: 70, fontSize: 13, color: 'rgba(15,27,51,0.7)' }}>15%</Text>
+                <Text style={{ width: 96, fontSize: 13, color: '#1A56DB', fontWeight: 'bold' }}>60.0</Text>
+                <Text style={{ width: 120, fontSize: 13, color: 'rgba(15,27,51,0.7)' }}>可覆盖</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ marginTop: 14, padding: '12px 14px', background: '#EEF3FF', borderRadius: 6 }}>
+            <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.62)' }}>最终成绩融合公式</Text>
+            <Text style={{ fontSize: 15, color: '#0F1B33', marginTop: 6 }}>
+                最终成绩 = AI ×（1 − w）+ 教师 × w<span style={{ color: '#1A56DB', fontWeight: 'bold' }}>　w 默认 0.3，可配</span>
+            </Text>
+        </Box>
+
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.6)', lineHeight: 1.7, marginTop: 12 }}>
+            指标、权重、说明都可在「评价指标」页增删改，权重和自动校验；教师不填分时最终成绩直接取 AI 分，不会卡住流程。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 606, width: 1136, paddingTop: 14, borderTop: '1px solid rgba(15,27,51,0.10)' }}>
+        <Text style={{ fontSize: 14, color: 'rgba(15,27,51,0.7)' }}>
+            教师的分数不会覆盖机器的判断：AI 分、教师分、融合分三列并存留档，权重一改，全部历史成绩可按同一口径重算。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 660, width: 1136, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.35)' }}>智能实训评价系统</Text>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.35)' }}>06 / 12</Text>
+    </Box>
+</Slide>

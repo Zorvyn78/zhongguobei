@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能实训评价系统 · 基于大模型技术的实训成果检查评价与报表平台</title>
+<link rel="stylesheet" href="/static/style.css?v=20261202">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">评</div>
+      <div><b>智能实训评价</b><small>TRAIN-EVAL PLATFORM</small></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-page="dashboard" class="on"><span class="ico">◧</span>数据总览</button>
+      <button data-page="tasks"><span class="ico">▤</span>实训任务</button>
+      <button data-page="upload"><span class="ico">⬆</span>成果上传</button>
+      <button data-page="eval"><span class="ico">◎</span>智能核查与评价</button>
+      <button data-page="reports"><span class="ico">▦</span>报表中心</button>
+      <button data-page="rubric"><span class="ico">⚖</span>评价指标</button>
+      <button data-page="settings"><span class="ico">⚙</span>系统设置</button>
+    </nav>
+    <div class="foot">
+      B/S 架构 · Python + FastAPI<br>
+      运行环境：<b id="envTag">Windows</b><br>
+      大模型：<b id="llmTag">未配置</b>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">数据总览</h1>
+        <p id="pageSub">实训成果全流程智能化评价 · 上传 → 解析 → 核查 → 评分 → 报表</p>
+      </div>
+      <div class="top-actions" id="topActions"></div>
+    </header>
+
+    <div class="views">
+      <!-- 总览 -->
+      <section class="view on" id="view-dashboard">
+        <div class="grid g4" id="statRow"></div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card">
+            <div class="card-h"><h3>各评价指标平均分</h3><span class="sub">AI 评分维度对比</span></div>
+            <div class="chart-wrap" id="chartInd"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>成绩等级分布</h3><span class="sub">按最终成绩统计</span></div>
+            <div class="chart-wrap" id="chartDist"></div>
+          </div>
+        </div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card">
+            <div class="card-h"><h3>最近评价记录</h3><a class="sub" href="#" data-act="go" data-page="eval">查看全部 →</a></div>
+            <div id="recentTable"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>智能核查概况</h3><span class="sub">全部成果累计</span></div>
+            <div class="card-b" id="checkSummary"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 实训任务 -->
+      <section class="view" id="view-tasks">
+        <div id="taskList" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(360px,1fr))"></div>
+      </section>
+
+      <!-- 上传 -->
+      <section class="view" id="view-upload">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h3>上传实训成果</h3><span class="sub">支持 Word / PDF / 代码 / 截图</span></div>
+            <div class="card-b">
+              <label class="f"><span>所属实训任务</span><select id="upTask"></select></label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <label class="f"><span>学生姓名</span><input id="upName" placeholder="如：张三"></label>
+                <label class="f"><span>学号</span><input id="upNo" placeholder="如：2023010123"></label>
+              </div>
+              <div class="drop" id="drop">
+                <b>拖拽文件到此处，或点击选择</b>
+                <small>可多选：.docx .pdf .txt .md .py .java .js .sql .png .jpg 等</small>
+                <input type="file" id="fileInput" multiple hidden>
+              </div>
+              <div class="filelist" id="fileList"></div>
+              <div style="display:flex;gap:8px;margin-top:16px">
+                <button class="btn primary" id="btnUpload">上传并解析</button>
+                <button class="btn" id="btnClearFiles">清空</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>上传须知</h3><span class="sub">解析规则</span></div>
+            <div class="card-b">
+              <div class="checkitem"><div class="dot pass"></div><div><div class="t">文档类</div><div class="d">Word 自动提取标题层级、段落与表格；PDF 逐页抽取文本，用于要求覆盖度与文档规范性核查。</div></div></div>
+              <div class="checkitem"><div class="dot pass"></div><div><div class="t">代码类</div><div class="d">统计有效行、注释率、函数数量、分支密度、TODO 与调试输出，作为代码质量评分依据。</div></div></div>
+              <div class="checkitem"><div class="dot warn"></div><div><div class="t">截图类</div><div class="d">读取分辨率与文件体积，作为功能实现与操作步骤的佐证材料，建议同时提交文字说明。</div></div></div>
+              <div class="checkitem"><div class="dot pass"></div><div><div class="t">解析后可立即评价</div><div class="d">上传完成后可直接点击"开始智能评价"，系统在数秒内输出多维度评分与核查结论。</div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-h"><h3>本次会话的上传记录</h3><span class="sub" id="upCount"></span></div>
+          <div id="upList"></div>
+        </div>
+      </section>
+
+      <!-- 评价 -->
+      <section class="view" id="view-eval">
+        <div class="card">
+          <div class="card-h">
+            <h3>成果评价列表</h3>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <input id="evalQ" placeholder="搜索姓名 / 学号" style="width:150px">
+              <select id="evalFilter" style="width:190px"></select>
+              <select id="evalStatus" style="width:118px">
+                <option value="">全部状态</option>
+                <option value="pending">待评价</option>
+                <option value="done">已评价</option>
+              </select>
+              <button class="btn sm" data-act="loadSubs">刷新</button>
+              <button class="btn sm primary" data-act="batchEval">一键评价待评</button>
+            </div>
+          </div>
+          <div id="subTable"></div>
+        </div>
+      </section>
+
+      <!-- 报表 -->
+      <section class="view" id="view-reports">
+        <div class="grid g3" id="reportStats"></div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-h">
+            <h3>报表导出</h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <select id="repTask" style="width:230px"></select>
+              <button class="btn primary" id="btnExcel">导出 Excel 汇总</button>
+              <button class="btn" id="btnTaskPdf">导出科目统计 PDF</button>
+            </div>
+          </div>
+          <div class="card-b">
+            <div class="grid g3">
+              <div class="checkitem"><div class="dot pass"></div><div><div class="t">评价汇总表（Excel）</div><div class="d">含学生成绩明细、各指标得分、教师评分、等级，并内置原生柱状图，可在 Excel 中二次编辑。</div></div></div>
+              <div class="checkitem"><div class="dot pass"></div><div><div class="t">单份评价报告（PDF）</div><div class="d">在评价列表点击"报告"按钮生成，含指标评分表、柱状图、核查结论与综合评语。</div></div></div>
+              <div class="checkitem"><div class="dot pass"></div><div><div class="t">科目统计报表（PDF）</div><div class="d">含参考人数、平均分、及格率、成绩分布图与全班成绩单，用于教学复盘。</div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-h"><h3>成绩数据预览</h3><span class="sub">与导出的 Excel 内容一致</span></div>
+          <div id="reportTable"></div>
+        </div>
+      </section>
+
+      <!-- 指标 -->
+      <section class="view" id="view-rubric">
+        <div id="rubricList" class="grid" style="gap:16px"></div>
+      </section>
+
+      <!-- 设置 -->
+      <section class="view" id="view-settings">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h3>大模型服务配置</h3><span class="sub">兼容 OpenAI 协议</span></div>
+            <div class="card-b">
+              <label class="f"><span>启用大模型评价</span>
+                <select id="stEnabled">
+                  <option value="0">关闭（使用本地规则引擎，可完全离线）</option>
+                  <option value="1">开启（调用云端 / 本地大模型服务）</option>
+                </select>
+              </label>
+              <label class="f"><span>接口地址 Base URL</span><input id="stBase" placeholder="https://api.deepseek.com/v1"></label>
+              <label class="f"><span>API Key<span class="hint">留空则沿用已保存的密钥；本地模型可填任意值</span></span><input id="stKey" type="password" placeholder="sk-..."></label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <label class="f"><span>模型名称</span><input id="stModel" placeholder="deepseek-chat"></label>
+                <label class="f"><span>超时（秒）</span><input id="stTimeout" type="number" min="10" max="300"></label>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <label class="f"><span>界面截图视觉识别</span>
+                  <select id="stVision">
+                    <option value="0">关闭</option>
+                    <option value="1">开启（需多模态模型）</option>
+                  </select>
+                </label>
+                <label class="f"><span>视觉模型名称<span class="hint">留空沿用左侧模型</span></span><input id="stVisionModel" placeholder="qwen-vl-max / glm-4v"></label>
+              </div>
+              <label class="f"><span>教师评分权重<span class="hint">最终成绩 = AI×(1-w) + 教师×w</span></span><input id="stWeight" type="number" min="0" max="1" step="0.05"></label>
+              <div style="display:flex;gap:8px;margin-top:4px">
+                <button class="btn primary" id="btnSaveSetting">保存配置</button>
+                <button class="btn" id="btnTest">测试连通性</button>
+              </div>
+              <div id="testOut" class="muted" style="margin-top:10px;font-size:12.5px"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>部署与说明</h3><span class="sub">Windows / LoongArch 双兼容</span></div>
+            <div class="card-b">
+              <div class="kv">
+                <div class="k">架构</div><div>B/S 架构，浏览器即客户端，服务端单进程</div>
+                <div class="k">技术栈</div><div>Python 3 · FastAPI · SQLite · 原生前端（零构建）</div>
+                <div class="k">Windows</div><div>双击 run.bat 一键启动，默认 http://127.0.0.1:8000</div>
+                <div class="k">麒麟 + LoongArch</div><div>同一套源码，仅需安装 Python 与依赖，执行 run.sh</div>
+                <div class="k">数据存储</div><div>data/train_eval.db（SQLite）+ data/uploads（原始成果）</div>
+                <div class="k">大模型</div><div>DeepSeek / 通义 / 豆包 / 智谱 / vLLM / Ollama，均按 OpenAI 协议对接</div>
+                <div class="k">离线能力</div><div>未配置密钥时自动降级本地规则引擎，全流程可演示</div>
+              </div>
+              <div class="checkitem" style="margin-top:14px"><div class="dot warn"></div><div><div class="d">提示：接入视觉大模型后可进一步识别截图中的界面元素，本项目已预留图片解析入口。</div></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 详情抽屉 -->
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-h">
+    <div>
+      <h2 id="dTitle">成果详情</h2>
+      <div class="sub" id="dSub"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn sm" id="dPdf">导出 PDF 报告</button>
+      <button class="btn sm" data-act="closeDrawer">关闭</button>
+    </div>
+  </div>
+  <div class="drawer-b">
+    <div class="tabs" id="dTabs">
+      <button data-tab="overview" class="on">评分总览</button>
+      <button data-tab="checks">智能核查</button>
+      <button data-tab="teacher">教师评分</button>
+      <button data-tab="text">成果原文</button>
+    </div>
+    <div id="dBody"></div>
+  </div>
+</aside>
+
+<!-- 弹窗 -->
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="box-h"><h3 id="mTitle">编辑</h3><button class="btn sm" data-act="closeModal">✕</button></div>
+    <div class="box-b" id="mBody"></div>
+    <div class="box-f"><button class="btn" data-act="closeModal">取消</button><button class="btn primary" id="mOk">保存</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="/static/app.js?v=20261202"></script>
+</body>
+</html>

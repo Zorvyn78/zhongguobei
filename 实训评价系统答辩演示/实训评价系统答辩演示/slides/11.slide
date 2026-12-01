@@ -1,0 +1,57 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, position: 'relative', background: '#FFFFFF' }}>
+    <Box style={{ position: 'absolute', left: 72, top: 26, width: 960, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.42)', letterSpacing: 2 }}>RESULT · 运行效果</Text>
+        <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#0F1B33', lineHeight: 1.3, marginTop: 6 }}>
+            一次实训的完整闭环，都在这张图里
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 124, width: 700, height: 438, borderRadius: 6, overflow: 'hidden', border: '1px solid #DCE4F2', boxShadow: '0 10px 28px rgba(15,27,51,0.14)' }}>
+        <Image src="assets/dash.png" style={{ width: 700, height: 438, objectFit: 'cover' }} />
+    </Box>
+    <Text style={{ position: 'absolute', left: 72, top: 572, fontSize: 12, color: 'rgba(15,27,51,0.45)' }}>
+        数据总览：任务数、成果数、完成率、平均分、四维指标均分、等级环图、核查通过率
+    </Text>
+
+    <Box style={{ position: 'absolute', left: 804, top: 124, width: 404, flexDirection: 'column' }}>
+        <Box style={{ flexDirection: 'row', gap: 16 }}>
+            <Box style={{ flex: 1, height: 116, background: '#EEF3FF', borderRadius: 6, padding: 14, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#1A56DB', fontFamily: 'Arial', lineHeight: 1.05 }}>3</Text>
+                <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.6)', marginTop: 6 }}>份成果已完成评价</Text>
+            </Box>
+            <Box style={{ flex: 1, height: 116, background: '#EEF3FF', borderRadius: 6, padding: 14, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#0F1B33', fontFamily: 'Arial', lineHeight: 1.05 }}>66.4</Text>
+                <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.6)', marginTop: 6 }}>班级平均分</Text>
+            </Box>
+        </Box>
+        <Box style={{ flexDirection: 'row', gap: 16, marginTop: 16 }}>
+            <Box style={{ flex: 1, height: 116, background: '#EEF3FF', borderRadius: 6, padding: 14, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#0F1B33', fontFamily: 'Arial', lineHeight: 1.05 }}>86.1</Text>
+                <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.6)', marginTop: 6 }}>最高分（含教师评分）</Text>
+            </Box>
+            <Box style={{ flex: 1, height: 116, background: '#EEF3FF', borderRadius: 6, padding: 14, flexDirection: 'column' }}>
+                <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#1A56DB', fontFamily: 'Arial', lineHeight: 1.05 }}>66.7<span style={{ fontSize: 18 }}>%</span></Text>
+                <Text style={{ fontSize: 12, color: 'rgba(15,27,51,0.6)', marginTop: 6 }}>及格率</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ marginTop: 20, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 13.5, color: 'rgba(15,27,51,0.7)', lineHeight: 1.8 }}>
+                · 单份成果评价耗时：规则引擎 &lt; 1 秒，大模型约 5–10 秒<br />
+                · 一份成果从上传到出报表，无需任何人工录入<br />
+                · 演示数据覆盖良好 / 及格 / 不及格三档，打开即有图表
+            </Text>
+        </Box>
+
+        <Box style={{ marginTop: 16, padding: '10px 14px', background: 'rgba(26,86,219,0.08)', borderRadius: 4 }}>
+            <Text style={{ fontSize: 12.5, color: '#1A56DB' }}>
+                三份成果核查结论共 30 项：通过 9、关注 8、不通过 13——薄弱点直接定位到缺测试用例、未覆盖要求。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 660, width: 1136, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.35)' }}>智能实训评价系统</Text>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.35)' }}>11 / 12</Text>
+    </Box>
+</Slide>

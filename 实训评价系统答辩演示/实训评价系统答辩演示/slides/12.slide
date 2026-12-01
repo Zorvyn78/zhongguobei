@@ -1,0 +1,41 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, position: 'relative', background: '#0F1B33' }}>
+    <Box style={{ position: 'absolute', left: 0, top: 0, width: 1280, height: 6, background: '#1A56DB' }} />
+    <Box style={{ position: 'absolute', left: 620, top: 0, width: 660, height: 720, background: 'linear-gradient(90deg, rgba(26,86,219,0) 0%, rgba(26,86,219,0.34) 100%)' }} />
+
+    <Box style={{ position: 'absolute', left: 96, top: 150, width: 1000, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.45)', letterSpacing: 3 }}>THANK YOU</Text>
+        <Text style={{ fontSize: 56, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.32, marginTop: 22 }}>
+            让教师回到判断，<br />把翻找与对照交给系统
+        </Text>
+        <Box style={{ width: 64, height: 4, background: '#1A56DB', marginTop: 32 }} />
+        <Text style={{ fontSize: 16, color: 'rgba(255,255,255,0.66)', lineHeight: 1.8, marginTop: 26, width: 720 }}>
+            同一套能力可以平滑迁到企业内训验收、校企协同实训与课程质量画像——<br />
+            因为“评价标准可配置 + 证据链可追溯”本身就是通用的。
+        </Text>
+
+        <Box style={{ flexDirection: 'row', gap: 12, marginTop: 34 }}>
+            <Box style={{ padding: '8px 16px', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.82)' }}>企业内训验收</Text>
+            </Box>
+            <Box style={{ padding: '8px 16px', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.82)' }}>校企协同实训</Text>
+            </Box>
+            <Box style={{ padding: '8px 16px', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 4 }}>
+                <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.82)' }}>课程质量画像</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 96, top: 592, width: 1088, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Box style={{ flexDirection: 'column' }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+                <Text style={{ fontSize: 15, color: '#FFFFFF' }}>参赛团队</Text>
+                <Box style={{ width: 230, height: 1, background: 'rgba(255,255,255,0.32)', marginBottom: 3 }} />
+            </Box>
+            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginTop: 16 }}>
+                第十五届中国软件杯　B 组赛题 B1　|　演示系统已部署运行
+            </Text>
+        </Box>
+        <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.28)' }}>12 / 12</Text>
+    </Box>
+</Slide>

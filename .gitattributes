@@ -1,0 +1,7 @@
+# 统一换行符，避免跨平台检出错乱
+*.sh  text eol=lf
+*.bat text eol=crlf
+*.py  text eol=lf
+*.md  text eol=lf
+*.txt text eol=lf
+*.db  binary

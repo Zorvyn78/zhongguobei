@@ -1,0 +1,106 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, position: 'relative', background: '#FFFFFF' }}>
+    <Box style={{ position: 'absolute', left: 72, top: 26, width: 900, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.42)', letterSpacing: 2 }}>SOLUTION · 方案总览</Text>
+        <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#0F1B33', lineHeight: 1.3, marginTop: 6 }}>
+            一条流水线，把五个功能串成一条业务链
+        </Text>
+    </Box>
+    <Text style={{ position: 'absolute', left: 72, top: 108, fontSize: 15, color: 'rgba(15,27,51,0.6)' }}>
+        学生交成果，教师只看“结论 + 证据”，中间四步由系统完成。
+    </Text>
+
+    <Box style={{ position: 'absolute', left: 72, top: 152, width: 1136, flexDirection: 'row', alignItems: 'center' }}>
+        <Box style={{ width: 200, height: 246, background: '#EEF3FF', borderRadius: 8, padding: 20, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#1A56DB', fontFamily: 'Arial' }}>01</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0F1B33', marginTop: 10 }}>成果上传</Text>
+            <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.62)', lineHeight: 1.65, marginTop: 10 }}>
+                报告、源码、界面截图<br />多文件一次提交
+            </Text>
+            <Box style={{ marginTop: 'auto' }}>
+                <Text style={{ fontSize: 12, color: '#1A56DB' }}>docx / pdf / code</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 34, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 20, color: 'rgba(15,27,51,0.28)' }}>›</Text>
+        </Box>
+        <Box style={{ width: 200, height: 246, background: '#EEF3FF', borderRadius: 8, padding: 20, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#1A56DB', fontFamily: 'Arial' }}>02</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0F1B33', marginTop: 10 }}>自动解析</Text>
+            <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.62)', lineHeight: 1.65, marginTop: 10 }}>
+                标题层级、表格、代码<br />注释率、截图分辨率
+            </Text>
+            <Box style={{ marginTop: 'auto' }}>
+                <Text style={{ fontSize: 12, color: '#1A56DB' }}>结构化特征</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 34, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 20, color: 'rgba(15,27,51,0.28)' }}>›</Text>
+        </Box>
+        <Box style={{ width: 200, height: 246, background: '#1A56DB', borderRadius: 8, padding: 20, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#FFFFFF', fontFamily: 'Arial' }}>03</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#FFFFFF', marginTop: 10 }}>智能核查</Text>
+            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.86)', lineHeight: 1.65, marginTop: 10 }}>
+                要求覆盖度、步骤完整性<br />六类逻辑漏洞
+            </Text>
+            <Box style={{ marginTop: 'auto' }}>
+                <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.9)' }}>核心环节</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 34, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 20, color: 'rgba(15,27,51,0.28)' }}>›</Text>
+        </Box>
+        <Box style={{ width: 200, height: 246, background: '#EEF3FF', borderRadius: 8, padding: 20, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#1A56DB', fontFamily: 'Arial' }}>04</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0F1B33', marginTop: 10 }}>多维评分</Text>
+            <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.62)', lineHeight: 1.65, marginTop: 10 }}>
+                指标与权重自定义<br />教师主观分可覆盖
+            </Text>
+            <Box style={{ marginTop: 'auto' }}>
+                <Text style={{ fontSize: 12, color: '#1A56DB' }}>人机结合</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 34, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 20, color: 'rgba(15,27,51,0.28)' }}>›</Text>
+        </Box>
+        <Box style={{ width: 200, height: 246, background: '#EEF3FF', borderRadius: 8, padding: 20, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#1A56DB', fontFamily: 'Arial' }}>05</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0F1B33', marginTop: 10 }}>报表归档</Text>
+            <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.62)', lineHeight: 1.65, marginTop: 10 }}>
+                Excel 汇总、单份报告<br />科目统计 PDF
+            </Text>
+            <Box style={{ marginTop: 'auto' }}>
+                <Text style={{ fontSize: 12, color: '#1A56DB' }}>含可视化图表</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 430, width: 1136, height: 148, background: 'rgba(26,86,219,0.05)', borderRadius: 8, padding: 22, flexDirection: 'row', gap: 40 }}>
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 13, color: '#1A56DB', fontWeight: 'bold' }}>输入</Text>
+            <Text style={{ fontSize: 14, color: 'rgba(15,27,51,0.7)', lineHeight: 1.7, marginTop: 6 }}>
+                Word / PDF 报告、多种语言源码、界面截图；一个学生可一次提交多份文件。
+            </Text>
+        </Box>
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 13, color: '#1A56DB', fontWeight: 'bold' }}>引擎</Text>
+            <Text style={{ fontSize: 14, color: 'rgba(15,27,51,0.7)', lineHeight: 1.7, marginTop: 6 }}>
+                大模型通道（语义级评价）与本地规则通道（离线兜底）自动切换，失败不中断。
+            </Text>
+        </Box>
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 13, color: '#1A56DB', fontWeight: 'bold' }}>输出</Text>
+            <Text style={{ fontSize: 14, color: 'rgba(15,27,51,0.7)', lineHeight: 1.7, marginTop: 6 }}>
+                指标得分 + 核查清单 + 综合评语；一键导出 Excel 与两种 PDF 报表。
+            </Text>
+        </Box>
+    </Box>
+
+    <Text style={{ position: 'absolute', left: 72, top: 600, fontSize: 15, color: 'rgba(15,27,51,0.62)' }}>
+        整套系统是单进程 B/S 应用：零构建、零外部 CDN，一台 4 核 8G 的麒麟服务器即可承载。
+    </Text>
+
+    <Box style={{ position: 'absolute', left: 72, top: 660, width: 1136, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.35)' }}>智能实训评价系统</Text>
+        <Text style={{ fontSize: 13, color: 'rgba(15,27,51,0.35)' }}>03 / 12</Text>
+    </Box>
+</Slide>

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 运行时产物（演示数据库与上传文件已随仓库提交，仅忽略日志）
+train-eval-system/data/server.log
+*.log
+
+# 演示 PPT 的中间产物
+实训评价系统答辩演示/_preview/
+**/.cache/
+~$*.pptx
+*.tmp
+
+# 工作区元数据（与参赛交付无关）
+.workbuddy/
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

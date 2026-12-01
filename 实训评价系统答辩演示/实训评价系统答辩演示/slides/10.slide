@@ -1,0 +1,94 @@
+<Slide style={{ width: 1280, height: 720, padding: 0, position: 'relative', background: '#0F1B33' }}>
+    <Box style={{ position: 'absolute', left: 0, top: 0, width: 6, height: 720, background: '#1A56DB' }} />
+
+    <Box style={{ position: 'absolute', left: 72, top: 44, width: 1136, flexDirection: 'column' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', letterSpacing: 2 }}>DEPLOY · 自主指令系统适配</Text>
+        <Text style={{ fontSize: 38, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.28, marginTop: 8, width: 620 }}>
+            同一套源码，两种服务器
+        </Text>
+        <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.62)', lineHeight: 1.7, marginTop: 10, width: 560 }}>
+            赛题要求部署在 LoongArch + 麒麟高级服务器版。系统全部依赖为纯 Python 实现，
+            不含任何 x86 专用二进制，换解释器即可运行，代码零改动。
+        </Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 218, width: 560, flexDirection: 'column', gap: 14 }}>
+        <Box style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Box style={{ width: 6, height: 6, borderRadius: 3, background: '#1A56DB' }} />
+            <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.88)' }}>
+                依赖纯 Python：FastAPI / python-docx / pypdf / openpyxl / reportlab，均有龙芯可用版本
+            </Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Box style={{ width: 6, height: 6, borderRadius: 3, background: '#1A56DB' }} />
+            <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.88)' }}>
+                存储用 SQLite（Python 内置模块），免装数据库、免运维，整个 data 目录即备份
+            </Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Box style={{ width: 6, height: 6, borderRadius: 3, background: '#1A56DB' }} />
+            <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.88)' }}>
+                中文字体自动探测（msyh / simhei / Noto / 文泉驿），PDF 导出不出现方块字
+            </Text>
+        </Box>
+        <Box style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+            <Box style={{ width: 6, height: 6, borderRadius: 3, background: '#1A56DB' }} />
+            <Text style={{ fontSize: 14, color: 'rgba(255,255,255,0.88)' }}>
+                systemd 守护 + 开机自启，内网环境可用离线 wheels 安装依赖
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 672, top: 218, width: 536, flexDirection: 'column' }}>
+        <Box style={{ height: 150, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 6, padding: 16, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.42)', letterSpacing: 1 }}>麒麟 + LoongArch 部署</Text>
+            <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.9)', lineHeight: 1.9, marginTop: 6 }}>
+                uname -m<span style={{ color: 'rgba(255,255,255,0.4)' }}>              # loongarch64</span><br />
+                tar -zxf train-eval.tar.gz -C /opt<br />
+                cd /opt/train-eval-system &amp;&amp; ./run.sh
+            </Text>
+        </Box>
+        <Box style={{ height: 74, background: 'rgba(26,86,219,0.24)', border: '1px solid rgba(26,86,219,0.5)', borderRadius: 6, padding: 14, marginTop: 12, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)' }}>Windows 一键启动</Text>
+            <Text style={{ fontSize: 13, color: '#FFFFFF', marginTop: 4 }}>双击 run.bat → 自动建环境、装依赖、打开浏览器</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 386, width: 560, flexDirection: 'row', gap: 8 }}>
+        <Box style={{ padding: '6px 12px', borderRadius: 3, background: 'rgba(255,255,255,0.08)' }}>
+            <Text style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.8)' }}>4 核 / 8G 即可</Text>
+        </Box>
+        <Box style={{ padding: '6px 12px', borderRadius: 3, background: 'rgba(255,255,255,0.08)' }}>
+            <Text style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.8)' }}>无需 GPU</Text>
+        </Box>
+        <Box style={{ padding: '6px 12px', borderRadius: 3, background: 'rgba(255,255,255,0.08)' }}>
+            <Text style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.8)' }}>可全程离线</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 470, width: 1136, flexDirection: 'row', gap: 20 }}>
+        <Box style={{ flex: 1, height: 116, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 6, padding: 14, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#FFFFFF' }}>为什么敢说零改动</Text>
+            <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.62)', lineHeight: 1.65, marginTop: 5 }}>
+                没有任何 C 扩展、汇编、硬件指令调用；文件读写走标准库，路径分隔符用 os.path 统一处理。
+            </Text>
+        </Box>
+        <Box style={{ flex: 1, height: 116, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 6, padding: 14, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#FFFFFF' }}>本地大模型也能接</Text>
+            <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.62)', lineHeight: 1.65, marginTop: 5 }}>
+                内网部署 Ollama 或 vLLM，把 Base URL 指向本机端口即可，数据不出校。
+            </Text>
+        </Box>
+        <Box style={{ flex: 1, height: 116, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 6, padding: 14, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 14, fontWeight: 'bold', color: '#FFFFFF' }}>无外网也能演示</Text>
+            <Text style={{ fontSize: 12, color: 'rgba(255,255,255,0.62)', lineHeight: 1.65, marginTop: 5 }}>
+                未配置密钥时自动走规则引擎，<br />涉密实训室、断网考场同样可用。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 72, top: 660, width: 1136, flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.28)' }}>智能实训评价系统</Text>
+        <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.28)' }}>10 / 12</Text>
+    </Box>
+</Slide>

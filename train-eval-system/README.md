@@ -119,6 +119,22 @@ set TRAINEVAL_MODEL=deepseek-chat
 
 全部可用环境变量：`TRAINEVAL_API_KEY` / `TRAINEVAL_BASE_URL` / `TRAINEVAL_MODEL` / `TRAINEVAL_ENABLED` / `TRAINEVAL_VISION_MODEL` / `TRAINEVAL_VISION_ENABLED` / `TRAINEVAL_TEACHER_WEIGHT` / `TRAINEVAL_TIMEOUT`。优先级：环境变量 > `data/config.json` > 内置默认值。
 
+> 配置模板见 [`.env.example`](.env.example)，复制后填入自己的密钥即可。
+
+> ⚠ **密钥安全**：`data/config.json` 已在 `.gitignore` 中排除，不会随仓库提交；但仍建议服务器部署用环境变量，让密钥彻底不落盘。
+
+### 实测结果（DeepSeek / deepseek-chat）
+
+在 3 份演示成果上实测，评价引擎切换为 `llm`，单份耗时约 5 秒：
+
+| 成果 | 规则引擎 | 大模型 | 大模型给出的关键依据（节选） |
+| --- | --- | --- | --- |
+| 李思远 | 83.6 | 62.4 | 「结构清晰、命名规范，但仅 28 行片段，注释率 21%，异常仅 print，缺连接关闭与参数校验」 |
+| 王雨桐 | 63.0 | 36.5 | 「归还功能未实现、模块不足 3 个；代码存在 SQL 拼接注入风险、无异常处理与连接关闭，注释率仅 6.2%」 |
+| 陈子豪 | 46.9 | 35.0 | 「成果仅 79 字，仅实现录入与查询 2 个功能，未达 3 模块要求；四阶段过程无法复现」 |
+
+差异点：规则引擎只能报「覆盖 2/6 项」这类计数结论，大模型能逐条引用**具体证据**（行数、注释率、缺失的具体功能、具体的代码缺陷），这正是赛题要求的「评价必须引用成果中的具体证据，不得空泛」。
+
 > 错误提示已中文化：401 提示 Key 无效、404 提示 Base URL 漏 `/v1`、连接被拒绝提示本地 Ollama 未启动、证书错误提示代理或系统时间。不再需要猜 HTTP 状态码含义。
 
 ---

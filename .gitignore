@@ -10,6 +10,12 @@ env/
 train-eval-system/data/server.log
 *.log
 
+# ⚠ 大模型密钥相关：绝不入库（含 API Key 明文，一旦提交即泄露）
+train-eval-system/data/config.json
+.env
+.env.*
+!.env.example
+
 # 演示 PPT 的中间产物
 实训评价系统答辩演示/_preview/
 **/.cache/

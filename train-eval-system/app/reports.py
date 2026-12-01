@@ -177,12 +177,12 @@ def build_excel(task_id=None):
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
     title = f"实训成果评价汇总表（{datetime.now().strftime('%Y-%m-%d')}）"
-    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=6 + len(ind_names))
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=7 + len(ind_names))
     ws.cell(row=1, column=1, value=title).font = Font(bold=True, size=14)
     ws.cell(row=1, column=1).alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 28
 
-    headers = ["序号", "学号", "姓名", "实训任务"] + ind_names + ["AI总分", "教师评分", "最终成绩", "等级"]
+    headers = ["序号", "学号", "姓名", "实训任务"] + ind_names + ["AI总分", "纠偏后AI", "教师评分", "最终成绩", "等级"]
     for i, h in enumerate(headers, 1):
         c = ws.cell(row=2, column=i, value=h)
         c.fill, c.font, c.border = head_fill, head_font, border
@@ -196,7 +196,10 @@ def build_excel(task_id=None):
         for name in ind_names:
             item = sc.get(name)
             vals.append(round(item["ai_score"], 1) if item else "")
-        vals += [s["ai_total"], s["teacher_score"] if s["teacher_score"] is not None else "",
+        # 「纠偏后AI」= 教师单指标评分参与计算后重新加权的 AI 分（未纠偏则留空）
+        adjusted = s.get("ai_adjusted")
+        vals += [s["ai_total"], adjusted if adjusted is not None else "",
+                 s["teacher_score"] if s["teacher_score"] is not None else "",
                  s["final_score"], grade(s["final_score"])]
         for i, v in enumerate(vals, 1):
             c = ws.cell(row=r, column=i, value=v)
@@ -224,7 +227,7 @@ def build_excel(task_id=None):
         ch.height, ch.width = 8, 16
         ws.add_chart(ch, f"D{chart_row}")
 
-    widths = [6, 14, 12, 26] + [13] * len(ind_names) + [10, 10, 10, 9]
+    widths = [6, 14, 12, 26] + [13] * len(ind_names) + [10, 10, 10, 10, 9]
     for i, w in enumerate(widths, 1):
         ws.column_dimensions[get_column_letter(i)].width = w
     ws.freeze_panes = "A3"
@@ -365,10 +368,13 @@ def build_pdf(submission_id):
         rows.append([s["indicator_name"], f"{fmt_w(s['weight'])}%", f"{s['ai_score']}",
                      "—" if s["teacher_score"] is None else f"{s['teacher_score']}",
                      Paragraph(s["reason"] or "", small)])
-    rows.append(["加权总分", "100%", f"{sub['ai_total']}",
+    adj = sub.get("ai_adjusted")
+    rows.append(["加权总分", "100%",
+                 f"{sub['ai_total']}" if adj is None else f"{adj}（原 {sub['ai_total']}）",
                  "—" if sub["teacher_score"] is None else f"{sub['teacher_score']}", Paragraph(
         f"最终成绩 <b>{sub['final_score'] if sub['final_score'] is not None else '—'}</b> 分，"
-        f"等级 <b>{grade(sub['final_score'])}</b>", small)])
+        f"等级 <b>{grade(sub['final_score'])}</b>"
+        + ("；已采用教师单指标评分纠偏" if adj is not None else ""), small)])
     t2 = Table(rows, colWidths=[32 * mm, 16 * mm, 20 * mm, 20 * mm, 80 * mm], repeatRows=1)
     t2.setStyle(TableStyle([
         ("FONTNAME", (0, 0), (-1, -1), font),

@@ -49,18 +49,41 @@ def safe_filename(raw, max_len=120):
 
 
 def _finalize(sub_id):
+    """合成最终成绩（v1.1：教师「单指标评分」正式参与计算）。
+
+    四种情形：
+      ① 教师只填单指标          → 用教师分替换该项 AI 分后重新加权，结果即最终成绩
+      ② 教师填总分 + 单指标      → 先按单指标纠偏出「调整后 AI 分」，再与教师总分融合
+      ③ 教师只填总分            → 与改造前一致：AI×(1−w) + 教师×w
+      ④ 教师什么都没填          → 最终成绩 = AI 总分
+
+    调整后 AI 分写入 submissions.ai_adjusted，与原始 ai_total 并列留档，报表可对照。
+    """
     sub = db.one("SELECT * FROM submissions WHERE id=?", (sub_id,))
     cfg = db.load_config()
     w = float(cfg.get("teacher_weight", 0.3))
-    ai = sub["ai_total"]
+    ai_total = sub["ai_total"]
     ts = sub["teacher_score"]
-    if ai is None:
-        final = None
-    elif ts is None:
-        final = ai
-    else:
-        final = round(ai * (1 - w) + ts * w, 1)
-    db.run("UPDATE submissions SET final_score=? WHERE id=?", (final, sub_id))
+
+    if ai_total is None:  # 尚未智能评价，无 AI 基准
+        db.run("UPDATE submissions SET final_score=?, ai_adjusted=? WHERE id=?", (None, None, sub_id))
+        return None
+
+    # ── 单指标纠偏：教师打过分的指标用教师分，未打的仍用 AI 分，重新加权 ──
+    scores = db.rows("SELECT ai_score, teacher_score, weight FROM scores WHERE submission_id=?", (sub_id,))
+    total_w = sum(float(s["weight"] or 0) for s in scores)
+    adjusted = None
+    if total_w > 0 and any(s["teacher_score"] is not None for s in scores):
+        acc = 0.0
+        for s in scores:
+            val = s["teacher_score"] if s["teacher_score"] is not None else s["ai_score"]
+            acc += float(val or 0) * float(s["weight"] or 0)
+        adjusted = round(acc / total_w, 1)
+
+    base = adjusted if adjusted is not None else ai_total
+    final = base if ts is None else round(base * (1 - w) + ts * w, 1)
+
+    db.run("UPDATE submissions SET final_score=?, ai_adjusted=? WHERE id=?", (final, adjusted, sub_id))
     return final
 
 
@@ -283,6 +306,8 @@ def get_submission(sid: int):
     sub["scores"] = db.rows("SELECT * FROM scores WHERE submission_id=? ORDER BY id", (sid,))
     sub["checks"] = db.rows("SELECT * FROM checks WHERE submission_id=? ORDER BY id", (sid,))
     sub["task"] = db.one("SELECT * FROM tasks WHERE id=?", (sub["task_id"],))
+    # 前端「教师评分」页签需要实时试算「调整后 AI 分」，因此一并返回当前教师权重
+    sub["teacher_weight"] = float(db.load_config().get("teacher_weight", 0.3))
     try:
         sub["analysis"] = json.loads(sub["step_check"]) if sub["step_check"] else None
     except Exception:
@@ -305,12 +330,16 @@ def evaluate_submission(sid: int):
     if not sub:
         raise HTTPException(404, "成果不存在")
     result = evaluator.evaluate(sub)
+    # 重新评价时保留教师已打的单指标分（教师判断不应因重跑 AI 而丢失）
+    prev_teacher = {r["indicator_name"]: r["teacher_score"] for r in db.rows(
+        "SELECT indicator_name, teacher_score FROM scores WHERE submission_id=?", (sid,))}
     db.run("DELETE FROM scores WHERE submission_id=?", (sid,))
     db.run("DELETE FROM checks WHERE submission_id=?", (sid,))
     for s in result["scores"]:
-        db.run("INSERT INTO scores(submission_id,indicator_id,indicator_name,weight,ai_score,reason) "
-               "VALUES(?,?,?,?,?,?)",
-               (sid, s["indicator_id"], s["indicator_name"], s["weight"], s["ai_score"], s["reason"]))
+        db.run("INSERT INTO scores(submission_id,indicator_id,indicator_name,weight,ai_score,"
+               "teacher_score,reason) VALUES(?,?,?,?,?,?,?)",
+               (sid, s["indicator_id"], s["indicator_name"], s["weight"], s["ai_score"],
+                prev_teacher.get(s["indicator_name"]), s["reason"]))
     for c in result["checks"]:
         db.run("INSERT INTO checks(submission_id,kind,title,level,detail) VALUES(?,?,?,?,?)",
                (sid, c["kind"], c["title"], c["level"], c["detail"]))
@@ -319,7 +348,9 @@ def evaluate_submission(sid: int):
            (result["ai_total"], result["comment"], json.dumps(result["step_json"], ensure_ascii=False),
             result["engine"], result["model"], db.now(), sid))
     final = _finalize(sid)
+    after = db.one("SELECT ai_total, ai_adjusted, teacher_score, final_score FROM submissions WHERE id=?", (sid,)) or {}
     return {"engine": result["engine"], "model": result["model"], "ai_total": result["ai_total"],
+            "ai_adjusted": after.get("ai_adjusted"),
             "final_score": final, "comments": result["comment"],
             "llm_error": result["step_json"].get("features", {}).get("llm_error", "")}
 
@@ -346,19 +377,35 @@ def batch_evaluate(payload: dict = Body(...)):
 
 @app.post("/api/submissions/{sid}/teacher")
 def teacher_score(sid: int, payload: dict = Body(...)):
-    ts = payload.get("teacher_score")
-    if ts is not None and ts != "":
-        ts = max(0.0, min(100.0, float(ts)))
-    else:
-        ts = None
+    """教师主观评分：总评分 + 单指标评分。
+
+    单指标评分会参与最终成绩计算（替换该项 AI 分后重新加权），只填总分则沿用原融合规则。
+    """
+    if not db.one("SELECT id FROM submissions WHERE id=?", (sid,)):
+        raise HTTPException(404, "成果不存在")
+
+    def _clamp(v):
+        if v is None or v == "":
+            return None
+        return max(0.0, min(100.0, float(v)))
+
+    ts = _clamp(payload.get("teacher_score"))
     db.run("UPDATE submissions SET teacher_score=?, teacher_comment=? WHERE id=?",
            (ts, payload.get("teacher_comment", ""), sid))
-    # 教师可对单个指标打分
     for item in payload.get("indicators") or []:
         db.run("UPDATE scores SET teacher_score=? WHERE submission_id=? AND indicator_name=?",
-               (item.get("score"), sid, item.get("name")))
+               (_clamp(item.get("score")), sid, item.get("name")))
+
     final = _finalize(sid)
-    return {"ok": True, "final_score": final}
+    after = db.one("SELECT ai_total, ai_adjusted, teacher_score FROM submissions WHERE id=?", (sid,)) or {}
+    return {
+        "ok": True,
+        "final_score": final,
+        "ai_total": after.get("ai_total"),
+        "ai_adjusted": after.get("ai_adjusted"),   # 单指标纠偏后的 AI 分（未纠偏则为 null）
+        "teacher_score": after.get("teacher_score"),
+        "adjusted": after.get("ai_adjusted") is not None,
+    }
 
 
 @app.delete("/api/submissions/{sid}")

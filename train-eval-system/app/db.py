@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS submissions(
   step_check TEXT DEFAULT '',
   ai_comment TEXT DEFAULT '',
   ai_total REAL,
+  ai_adjusted REAL,
   teacher_score REAL,
   teacher_comment TEXT DEFAULT '',
   final_score REAL,
@@ -104,9 +105,18 @@ def conn():
     return c
 
 
+def _migrate(c):
+    """增量迁移：老版本数据库补新字段（幂等，可重复执行）"""
+    cols = {r[1] for r in c.execute("PRAGMA table_info(submissions)")}
+    # v1.1：教师单指标纠偏后重新加权得到的 AI 分，与原始 ai_total 并列留档
+    if "ai_adjusted" not in cols:
+        c.execute("ALTER TABLE submissions ADD COLUMN ai_adjusted REAL")
+
+
 def init_db():
     with _lock, conn() as c:
         c.executescript(SCHEMA)
+        _migrate(c)
         n = c.execute("SELECT COUNT(*) n FROM rubrics").fetchone()["n"]
         if n == 0:
             cur = c.execute("INSERT INTO rubrics(name,created_at) VALUES(?,?)", ("默认评价指标", now()))

@@ -420,12 +420,13 @@ function tab(name) {
     const scoreRows = s.scores.length ? s.scores.map((x) => `<tr>
         <td><b>${esc(x.indicator_name)}</b></td><td>${x.weight}%</td>
         <td><span class="score ${scoreCls(x.ai_score)}" style="font-size:15px">${x.ai_score}</span></td>
-        <td>${x.teacher_score == null ? '<span class="muted">—</span>' : x.teacher_score}</td>
+        <td>${x.teacher_score == null ? '<span class="muted">—</span>' : `<b style="color:#1a56db">${x.teacher_score}</b> <span class="badge info">已采用</span>`}</td>
         <td class="muted" style="font-size:12.5px">${esc(x.reason)}</td></tr>`).join("")
       : `<tr><td colspan="5"><div class="empty">尚未评价，点击下方按钮开始智能评价</div></td></tr>`;
     $("#dBody").innerHTML = `
       <div class="grid g3" style="margin-bottom:14px">
-        <div class="card stat"><div class="k">AI 总分</div><div class="v" style="color:#1a56db">${s.ai_total ?? "—"}</div><div class="d">加权计算</div></div>
+        <div class="card stat"><div class="k">AI 总分</div><div class="v" style="color:#1a56db">${s.ai_total ?? "—"}</div>
+          <div class="d">${s.ai_adjusted != null ? `单指标纠偏后 <b style="color:#1a56db">${s.ai_adjusted}</b>` : "加权计算"}</div></div>
         <div class="card stat"><div class="k">教师评分</div><div class="v">${s.teacher_score ?? "—"}</div><div class="d">主观评价入口</div></div>
         <div class="card stat"><div class="k">最终成绩</div><div class="v ${scoreCls(s.final_score) ? "score " + scoreCls(s.final_score) : ""}">${s.final_score ?? "—"}</div><div class="d">${gradeOf(s.final_score)}</div></div>
       </div>
@@ -463,14 +464,49 @@ function tab(name) {
     }
   }
   if (name === "teacher") {
-    $("#dBody").innerHTML = `<div class="card"><div class="card-h"><h3>教师主观评分</h3><span class="sub">最终成绩 = AI×(1-w) + 教师×w</span></div>
+    const w = Number(s.teacher_weight ?? 0.3);
+    $("#dBody").innerHTML = `<div class="card">
+      <div class="card-h"><h3>教师主观评分</h3><span class="sub">单指标评分参与最终成绩计算</span></div>
       <div class="card-b">
-        <label class="f"><span>教师总评分（0-100）</span><input id="tScore" type="number" min="0" max="100" step="0.5" value="${s.teacher_score ?? ""}" placeholder="留空表示不使用教师评分"></label>
-        ${s.scores.map((x) => `<label class="f"><span>${esc(x.indicator_name)}<span class="hint">AI 给出 ${x.ai_score} 分</span></span>
-          <input class="ind" data-name="${esc(x.indicator_name)}" type="number" min="0" max="100" step="0.5" value="${x.teacher_score ?? ""}" placeholder="可留空"></label>`).join("")}
+        <div class="hintbox" style="background:#f5f8ff;border:1px solid #dbe6fb;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.75;margin-bottom:14px">
+          <b>计分规则</b><br>
+          ① 只填下方单指标 → 用教师分替换该项 AI 分后重新加权，结果即为最终成绩<br>
+          ② 单指标 + 教师总分 → 先得「调整后 AI 分」，再按 <code>调整后AI×${(1 - w).toFixed(1)} + 教师总分×${w.toFixed(1)}</code> 融合<br>
+          ③ 只填教师总分 → <code>AI×(1−w) + 教师×w</code>（与原先一致）<br>
+          ④ 都不填 → 最终成绩 = AI 总分
+        </div>
+        <label class="f"><span>教师总评分（0-100）<span class="hint">留空则不参与融合</span></span>
+          <input id="tScore" type="number" min="0" max="100" step="0.5" value="${s.teacher_score ?? ""}" placeholder="留空表示不使用"></label>
+        ${s.scores.map((x) => `<label class="f"><span>${esc(x.indicator_name)}<span class="hint">权重 ${x.weight}%　AI 给出 ${x.ai_score} 分</span></span>
+          <input class="ind" data-name="${esc(x.indicator_name)}" data-weight="${x.weight}"
+                 data-ai="${x.ai_score}" type="number" min="0" max="100" step="0.5"
+                 value="${x.teacher_score ?? ""}" placeholder="留空则沿用 AI 分"></label>`).join("")}
+        <div id="tPreview" class="muted" style="font-size:12.5px;margin:2px 0 12px"></div>
         <label class="f"><span>教师评语</span><textarea id="tComment" placeholder="补充人工评价意见">${esc(s.teacher_comment || "")}</textarea></label>
         <button class="btn primary" data-act="saveTeacher" data-id="${s.id}">保存教师评分</button>
       </div></div>`;
+    const calc = () => {
+      const items = $$(".ind").map((i) => ({
+        w: Number(i.dataset.weight) || 0,
+        ai: Number(i.dataset.ai) || 0,
+        t: i.value === "" ? null : Number(i.value),
+      }));
+      const tw = items.reduce((a, b) => a + b.w, 0);
+      const anyT = items.some((x) => x.t !== null);
+      let adj = null;
+      if (anyT && tw > 0) adj = items.reduce((a, x) => a + (x.t !== null ? x.t : x.ai) * x.w, 0) / tw;
+      const base = adj !== null ? adj : Number(s.ai_total);
+      const ts = $("#tScore").value === "" ? null : Number($("#tScore").value);
+      const fin = ts === null ? base : base * (1 - w) + ts * w;
+      let txt = `AI 原分 <b>${s.ai_total}</b>`;
+      if (adj !== null) txt += ` → 单指标纠偏后 <b style="color:#1a56db">${adj.toFixed(1)}</b>`;
+      if (ts !== null) txt += `　教师总分 <b>${ts}</b>`;
+      txt += `　⇒ 预计最终成绩 <b style="color:#0b7a3b;font-size:14px">${fin.toFixed(1)}</b>`;
+      $("#tPreview").innerHTML = txt;
+    };
+    $$(".ind").forEach((i) => (i.oninput = calc));
+    $("#tScore").oninput = calc;
+    calc();
   }
   if (name === "text") {
     $("#dBody").innerHTML = `<div class="card"><div class="card-h"><h3>成果原文（解析结果）</h3><span class="sub">前 20000 字</span></div>
@@ -487,7 +523,9 @@ async function saveTeacher(id) {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ teacher_score: $("#tScore").value === "" ? null : Number($("#tScore").value), teacher_comment: $("#tComment").value, indicators: inds }),
   });
-  toast(`已保存，最终成绩 ${r.final_score ?? "—"}`, "ok");
+  toast(r.adjusted
+    ? `已保存：AI ${r.ai_total} → 单指标纠偏 ${r.ai_adjusted}，最终成绩 ${r.final_score}`
+    : `已保存，最终成绩 ${r.final_score ?? "—"}`, "ok");
   openDrawer(id);
 }
 

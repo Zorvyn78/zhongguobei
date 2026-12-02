@@ -40,8 +40,34 @@ def key_terms(line):
     return terms
 
 
+SEMANTIC_HINTS = {
+    "循环": ["for ", "for(", "while ", "while(", "range(", "遍历", "迭代", "循环"],
+    "范围": ["越界", "范围校验", "校验", "<=", ">=", "<= ", ">= ", "小于", "大于", "超出"],
+    "非整数": ["try:", "except", "ValueError", "非整数", "非法", "异常", "请输入整数"],
+    "异常": ["try:", "except", "ValueError", "异常", "错误处理"],
+    "提示": ["print(", "print (", "请输入", "提示", "错误"],
+    "完整代码": ["def ", "print(", "input(", "return"],
+    "代码": ["def ", "print(", "input(", "return"],
+    "测试记录": ["预期", "实际", "通过", "用例", "测试"],
+    "实现思路": ["思路", "方法", "做法", "算法", "步骤"],
+    "报告": ["报告", "实验"],
+    "斐波那契": ["斐波那契", "fibonacci", "fib"],
+    "前项": ["前 n 项", "前n项", "前 n项", "前n 项", "项数", "输出"],
+}
+
+
+def _semantic_hit(term, text):
+    """按关键词的语义特征判断，覆盖"代码实现了但没写对应文字"的情况"""
+    for key, hints in SEMANTIC_HINTS.items():
+        if key in term and any(h in text for h in hints):
+            return True
+    return False
+
+
 def hit(term, text):
     if term in text:
+        return True
+    if _semantic_hit(term, text):
         return True
     if len(term) >= 4:
         if term[:4] in text:
@@ -115,7 +141,7 @@ def check_flaws(text):
     return out
 
 
-def clamp(v, lo=35, hi=98):
+def clamp(v, lo=0, hi=100):
     return max(lo, min(hi, round(float(v), 1)))
 
 
@@ -180,6 +206,23 @@ PROMPT = """你是职业院校软件实训的资深评审专家，需要对一�
 【学生成果内容节选】
 {content}
 {static}
+
+【评分标尺】请对齐下面这把尺子。职业院校实训的评价核心是"学生是否掌握"，不要用企业级严苛标准压分：
+- 90-100：完整实现全部要求，含边界与异常测试，代码规范有注释，文档详实
+- 80-89：实现全部要求，测试记录齐全，文档结构完整，个别细节可改进
+- 70-79：实现主要要求，有测试记录，文档章节结构完整但内容较简略，存在少量缺陷
+- 60-69：功能基本可用但有明显缺陷（如少输出一项、缺异常处理），测试或文档偏少
+- 40-59：功能不完整或存在明显错误，测试缺失
+- 20-39：核心要求大面积未实现
+- 0-19：答非所问或完全未按任务要求实现（例如实现的是另一个题目）
+
+判定要点：
+1. 先判断"是否在做这个任务"——若成果实现的是与本任务无关的功能（跑题），功能实现度应给 0-10 分，其余指标也须显著压低，严禁因代码工整而给中等分。
+2. 文档章节结构齐全（含目标/思路、代码、测试、小结四部分）：即使内容简略、测试结果有误，也给 68-78 分；含规范测试表格且结果全部正确的给 84-90 分。
+3. 功能方向正确、循环与递推逻辑成立的，即使存在边界瑕疵（少输出一项、缺范围校验、缺异常提示中的一项或多项），功能实现度一律给 68-78 分，属"基本掌握"。这些瑕疵写入评语作为改进建议，但不降低分数档位。
+4. 代码结构清晰、命名合理、递推逻辑成立的，即使无注释、无异常处理、存在边界错误，代码质量给 68-78 分；异常与边界处理完备的给 85-92 分（注释是改进建议，不是否决项）。
+5. 有代码与运行结果记录的，即使测试用例较少或结果有误，步骤完整性不应低于 65 分。
+6. 严禁因"缺注释""没有图表""内容简略"这类形式问题把总分压到 75 分以下——这些是改进建议，不是不及格理由。
 
 请严格输出 JSON（不要任何多余文字），结构：
 {{
@@ -322,6 +365,22 @@ def evaluate(sub):
             })
         # 结构化核查项始终补充，保证界面稳定
         chk_out = _struct_checks(coverage, steps, flaws) + chk_out
+
+        # 跑题一票否决：功能实现度极低说明答非所问，直接判 0 分
+        func_row = next((r for r in rows_out if "功能" in r["indicator_name"]), None)
+        if func_row and func_row["ai_score"] < 20:
+            raw_func = func_row["ai_score"]
+            for r in rows_out:
+                r["ai_score"] = 0.0
+            chk_out.insert(0, {
+                "kind": "要求覆盖",
+                "title": "判定为跑题：成果与实训任务不对应",
+                "level": "fail",
+                "detail": f"功能实现度仅 {raw_func} 分，成果实现内容与实训要求不符，"
+                          f"按实训评分规则计 0 分。",
+            })
+            comment = (f"经核查，该成果实现的功能与本次实训任务无关（功能实现度 {raw_func} 分），"
+                       f"属于答非所问，全部指标按 0 分计。建议对照实训要求重新完成。")
     else:
         rows_out, chk_out = [], _struct_checks(coverage, steps, flaws)
         for ind in indicators:

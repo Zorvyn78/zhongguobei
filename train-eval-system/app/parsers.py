@@ -133,7 +133,9 @@ def summarize_code(text):
     n = len(lines)
     if n == 0:
         return {}
-    comment = sum(1 for ln in lines if ln.strip().startswith(("#", "//", "/*", "*", '"""', "\'\'\'")))
+    # 注释行：覆盖 Python(#) / Java·JS·C·C++(//  /*) / SQL(--) 等常见风格
+    comment = sum(1 for ln in lines if ln.strip().startswith(
+        ("#", "//", "/*", "*", "--", "-- ", '"""', "\'\'\'")))
 
     # 函数/类定义：按语言风格多模式匹配后按行首位置去重，覆盖 Python/Java/JS/Go/C/C++
     pat_def = r"^\s*(?:def|class|function|fn|func)\s+\w+"                                   # Python / JS / Go

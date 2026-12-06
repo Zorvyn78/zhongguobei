@@ -363,8 +363,15 @@ def evaluate(sub):
                 "kind": c.get("kind", "逻辑漏洞"), "title": c.get("title", ""),
                 "level": c.get("level", "warn"), "detail": c.get("detail", ""),
             })
-        # 结构化核查项始终补充，保证界面稳定
-        chk_out = _struct_checks(coverage, steps, flaws) + chk_out
+        # 结构化核查项补充：大模型已给出核查结论时，"要求覆盖"以模型判断为准，
+        # 只补本地规则在步骤完整性与逻辑漏洞上的检出，避免本地关键词匹配
+        # （代码已实现但无对应文字）与模型结论在同一清单里自相矛盾
+        struct_all = _struct_checks(coverage, steps, flaws)
+        if chk_out:
+            struct_keep = [c for c in struct_all if c["kind"] != "要求覆盖"]
+        else:
+            struct_keep = struct_all
+        chk_out = struct_keep + chk_out
 
         # 跑题一票否决：功能实现度极低说明答非所问，直接判 0 分
         func_row = next((r for r in rows_out if "功能" in r["indicator_name"]), None)

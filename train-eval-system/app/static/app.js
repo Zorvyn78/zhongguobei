@@ -897,9 +897,14 @@ async function stuSubmit() {
     const up = await api("/api/submissions", { method: "POST", body: fd });
     state.stuSid = up.id;
 
-    // ③ 智能评价
+    // ③ 智能评价（评价接口只回总分与评语，指标明细与核查清单需再取一次详情）
     const ev = await api(`/api/submissions/${up.id}/evaluate`, { method: "POST" });
-    renderStuResult(ev);
+    let detail = null;
+    try { detail = await api(`/api/submissions/${up.id}`); } catch (e) { detail = null; }
+    renderStuResult(Object.assign({}, ev, {
+      scores: (detail && detail.scores) || ev.scores || [],
+      checks: (detail && detail.checks) || ev.checks || [],
+    }));
     toast("评分完成", "ok");
   } catch (e) {
     toast(e.message || String(e), "err");

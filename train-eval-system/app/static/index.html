@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>智能实训评价系统 · 基于大模型技术的实训成果检查评价与报表平台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a56db'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E8%AF%84%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/static/style.css?v=20261202">
+  <link rel="stylesheet" href="/static/style.css?v=202612062028">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 </head>
 <body>
@@ -23,8 +23,12 @@
       <button data-page="reports"><span class="ico">▦</span>报表中心</button>
       <button data-page="rubric"><span class="ico">⚖</span>评价指标</button>
       <button data-page="settings"><span class="ico">⚙</span>系统设置</button>
+      <button data-page="stu-tasks"><span class="ico">▤</span>实训任务</button>
+      <button data-page="student"><span class="ico">⬆</span>提交作业</button>
+      <button data-page="stu-mine"><span class="ico">◎</span>我的作业</button>
     </nav>
     <button id="roleBtn" class="role-btn" title="在教师端与学生端之间切换">⇄ 切换到学生端</button>
+
     <div class="foot">
       B/S 架构 · Python + FastAPI<br>
       运行环境：<b id="envTag">Windows</b><br>
@@ -83,6 +87,10 @@
                 <label class="f"><span>学生姓名</span><input id="upName" placeholder="如：张三"></label>
                 <label class="f"><span>学号</span><input id="upNo" placeholder="如：2023010123"></label>
               </div>
+              <label class="split-opt">
+                <input type="checkbox" id="upSplit" checked>
+                <span>每个文件作为<b>独立成果</b>分别评价（批量收作业时勾选，学生名取文件名）</span>
+              </label>
               <div class="drop" id="drop">
                 <b>拖拽文件到此处，或点击选择</b>
                 <small>可多选：.docx .pdf .txt .md .py .java .js .sql .png .jpg 等</small>
@@ -196,7 +204,7 @@
                 </label>
                 <label class="f"><span>视觉模型名称<span class="hint">留空沿用左侧模型</span></span><input id="stVisionModel" placeholder="qwen-vl-max / glm-4v"></label>
               </div>
-              <label class="f"><span>教师评分权重<span class="hint">最终成绩 = AI×(1-w) + 教师×w</span></span><input id="stWeight" type="number" min="0" max="1" step="0.05"></label>
+              <label class="f"><span>教师评分权重<span class="hint">已改为「教师评分直接覆盖 AI」，此项仅作历史兼容，不再参与计算</span></span><input id="stWeight" type="number" min="0" max="1" step="0.05"></label>
               <div style="display:flex;gap:8px;margin-top:4px">
                 <button class="btn primary" id="btnSaveSetting">保存配置</button>
                 <button class="btn" id="btnTest">测试连通性</button>
@@ -222,6 +230,38 @@
         </div>
       </section>
 
+      <!-- 学生端：实训任务一览（卡片列表，点击进入提交） -->
+      <section class="view" id="view-stu-tasks">
+        <div class="card">
+          <div class="card-h">
+            <h3>老师发布的实训任务</h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="stuTasksQ" placeholder="搜索任务名 / 科目" style="width:190px;padding:7px 11px;font-size:13px">
+              <button class="btn sm" id="stuTasksRefresh">刷新</button>
+            </div>
+          </div>
+          <div class="card-b">
+            <div class="stu-task-grid" id="stuTaskGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 学生端：我的作业（历史提交与成绩） -->
+      <section class="view" id="view-stu-mine">
+        <div class="grid g4" id="stuMineStats"></div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-h">
+            <h3>我的提交记录</h3>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="stuMineName" placeholder="姓名" style="width:110px;padding:7px 11px;font-size:13px">
+              <input id="stuMineNo" placeholder="学号" style="width:130px;padding:7px 11px;font-size:13px">
+              <button class="btn sm primary" id="stuMineQuery">查询</button>
+            </div>
+          </div>
+          <div class="card-b" id="stuMineList"></div>
+        </div>
+      </section>
+
       <!-- 学生端：选择/自拟题目 → 提交代码/报告 → AI 自动识别评分 -->
       <section class="view" id="view-student">
         <div class="grid g2">
@@ -243,7 +283,11 @@
               </div>
 
               <div id="stuTaskBox" style="display:none">
-                <label class="f"><span>教师发布的题目</span><select id="stuTask"></select></label>
+                <div class="stu-task-bar">
+                  <span class="muted" style="font-size:12.5px">老师发布的实训任务</span>
+                  <input id="stuTaskQ" placeholder="搜索任务名" style="width:150px;padding:5px 9px;font-size:12.5px">
+                </div>
+                <div class="stu-task-list" id="stuTaskList"></div>
                 <div id="stuTaskDesc" class="stu-desc"></div>
               </div>
             </div>
@@ -255,6 +299,10 @@
                 <label class="f"><span>姓名</span><input id="stuName" placeholder="如：张三"></label>
                 <label class="f"><span>学号</span><input id="stuNo" placeholder="如：2023010123"></label>
               </div>
+              <label class="split-opt">
+                <input type="checkbox" id="stuSplit">
+                <span>提交多个文件时，<b>每个文件分别评分</b>（不勾选则合并为一份成果评价）</span>
+              </label>
               <div class="drop" id="stuDrop">
                 <b>拖拽文件到此处，或点击选择</b>
                 <small>可提交：.java .py .c .cpp .docx .pdf .txt 等源码与报告</small>
@@ -309,6 +357,6 @@
   </div>
 </div>
 <div id="toast"></div>
-<script src="/static/app.js?v=20261202"></script>
+<script src="/static/app.js?v=202612062028"></script>
 </body>
 </html>

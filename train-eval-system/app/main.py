@@ -51,11 +51,10 @@ def safe_filename(raw, max_len=120):
 def _finalize(sub_id):
     """合成最终成绩（v1.1：教师「单指标评分」正式参与计算）。
 
-    四种情形：
-      ① 教师只填单指标          → 用教师分替换该项 AI 分后重新加权，结果即最终成绩
-      ② 教师填总分 + 单指标      → 先按单指标纠偏出「调整后 AI 分」，再与教师总分融合
-      ③ 教师只填总分            → 与改造前一致：AI×(1−w) + 教师×w
-      ④ 教师什么都没填          → 最终成绩 = AI 总分
+    计分规则（按指标加权）：
+      ① 教师填了单指标 → 用教师分替换该项 AI 分后按权重重算，结果即最终成绩
+      ② 教师都没填     → 最终成绩 = AI 总分
+      「教师总评分」已取消，teacher_score 字段仅作历史留档，不参与计算
 
     调整后 AI 分写入 submissions.ai_adjusted，与原始 ai_total 并列留档，报表可对照。
     """
@@ -80,8 +79,9 @@ def _finalize(sub_id):
             acc += float(val or 0) * float(s["weight"] or 0)
         adjusted = round(acc / total_w, 1)
 
-    base = adjusted if adjusted is not None else ai_total
-    final = base if ts is None else round(base * (1 - w) + ts * w, 1)
+    # 最终成绩 = 各指标加权（教师填过的指标用教师分，未填的沿用 AI 分）
+    # 不再使用「教师总评分」直接覆盖，历史 teacher_score 字段保留但不再参与计算
+    final = adjusted if adjusted is not None else ai_total
 
     db.run("UPDATE submissions SET final_score=?, ai_adjusted=? WHERE id=?", (final, adjusted, sub_id))
     return final

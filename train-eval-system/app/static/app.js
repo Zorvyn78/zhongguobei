@@ -5,7 +5,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":
 const GRADE_COLOR = { "优秀": "#1a56db", "良好": "#3b82f6", "中等": "#60a5fa", "及格": "#f59e0b", "不及格": "#dc2626", "未评": "#cbd5e1" };
 
 const state = { tasks: [], rubrics: [], subs: [], current: null, uploads: [], page: "dashboard",
-  role: "teacher", stuFiles: [], stuSid: null };
+  role: "teacher", stuFiles: [], stuSid: null, stuTaskId: null };
 
 /* 提交文件的类型识别：用于学生端展示"AI 识别到的作业类型" */
 const LANG_MAP = {
@@ -96,7 +96,9 @@ const PAGE_META = {
   reports: ["报表中心", "评价报告与科目统计报表，支持 Excel / PDF 导出"],
   rubric: ["评价指标", "自定义指标与权重，AI 评分与教师主观评分结合"],
   settings: ["系统设置", "大模型服务接入与评分策略配置"],
-  student: ["学生端 · 我的实训", "选择题目 → 提交代码或报告 → AI 自动识别并评分"],
+  "stu-tasks": ["实训任务", "老师发布的全部实训任务，点击任务卡片即可提交作业"],
+  student: ["提交作业", "选择题目 → 提交代码或报告 → AI 自动识别并评分"],
+  "stu-mine": ["我的作业", "查看自己提交过的全部作业与评分结果"],
 };
 const TOP_ACTIONS = {
   dashboard: `<button class="btn" data-act="go" data-page="upload">上传成果</button><button class="btn primary" data-act="go" data-page="eval">进入评价</button>`,
@@ -106,7 +108,9 @@ const TOP_ACTIONS = {
   reports: `<button class="btn" data-act="go" data-page="eval">评价列表</button>`,
   rubric: `<button class="btn primary" data-act="newRubric">+ 新建指标体系</button>`,
   settings: `<button class="btn" data-act="loadSettings">重新读取</button>`,
+  "stu-tasks": `<button class="btn" data-act="switchRole">⇄ 返回教师端</button>`,
   student: `<button class="btn" data-act="switchRole">⇄ 返回教师端</button>`,
+  "stu-mine": `<button class="btn" data-act="switchRole">⇄ 返回教师端</button>`,
 };
 
 const ACTIONS = {
@@ -135,6 +139,7 @@ const ACTIONS = {
   addIndRow: () => addIndRow(),
   switchRole: () => switchRole(),
   stuRmFile: (el) => { state.stuFiles.splice(num(el), 1); stuRenderFiles(); },
+  stuViewResult: (el) => stuViewResult(num(el)),
 };
 
 function num(el) {
@@ -175,6 +180,8 @@ function go(page) {
   if (page === "rubric") loadRubrics();
   if (page === "settings") loadSettings();
   if (page === "student") initStudentPage();
+  if (page === "stu-tasks") loadStuTasks();
+  if (page === "stu-mine") loadStuMine();
 }
 $$("#nav button").forEach((b) => (b.onclick = () => go(b.dataset.page)));
 
@@ -321,21 +328,51 @@ $("#btnUpload").onclick = async () => {
   const taskId = $("#upTask").value;
   if (!taskId) return toast("请先选择实训任务", "err");
   if (!state.uploads.length) return toast("请选择要上传的文件", "err");
-  const fd = new FormData();
-  fd.append("task_id", taskId);
-  fd.append("student_name", $("#upName").value.trim());
-  fd.append("student_no", $("#upNo").value.trim());
-  state.uploads.forEach((f) => fd.append("files", f));
   const btn = $("#btnUpload");
-  btn.disabled = true; btn.textContent = "解析中…";
+  const split = !!($("#upSplit") && $("#upSplit").checked) && state.uploads.length > 1;
+  btn.disabled = true;
+
   try {
-    const r = await api("/api/submissions", { method: "POST", body: fd });
-    toast(`上传成功，已解析 ${r.files} 个文件`, "ok");
+    if (split) {
+      // 批量收作业：每个文件各建一份成果，学生名取文件名，逐个评价
+      const ids = [];
+      const total = state.uploads.length;
+      for (let i = 0; i < total; i++) {
+        const f = state.uploads[i];
+        btn.textContent = `提交 ${i + 1}/${total}…`;
+        const fd = new FormData();
+        fd.append("task_id", taskId);
+        fd.append("student_name", f.name.replace(/\.[^.]+$/, "") || $("#upName").value.trim() || "未命名");
+        fd.append("student_no", $("#upNo").value.trim());
+        fd.append("files", f);
+        const r = await api("/api/submissions", { method: "POST", body: fd });
+        ids.push(r.id);
+      }
+      for (let i = 0; i < ids.length; i++) {
+        btn.textContent = `评价 ${i + 1}/${ids.length}…`;
+        try { await api(`/api/submissions/${ids[i]}/evaluate`, { method: "POST" }); } catch (e) { console.warn(e); }
+      }
+      toast(`已分别提交并评价 ${ids.length} 份成果`, "ok");
+    } else {
+      const fd = new FormData();
+      fd.append("task_id", taskId);
+      fd.append("student_name", $("#upName").value.trim());
+      fd.append("student_no", $("#upNo").value.trim());
+      state.uploads.forEach((f) => fd.append("files", f));
+      btn.textContent = "解析中…";
+      const r = await api("/api/submissions", { method: "POST", body: fd });
+      toast(`上传成功，已解析 ${r.files} 个文件`, "ok");
+      btn.textContent = "评价中…";
+      try { await api(`/api/submissions/${r.id}/evaluate`, { method: "POST" }); } catch (e) { console.warn(e); }
+    }
     state.uploads = []; renderUploads(); $("#fileInput").value = "";
     renderUpRecords();
-    setTimeout(() => evaluate(r.id), 200);
-  } catch (e) { toast(e.message, "err"); }
-  finally { btn.disabled = false; btn.textContent = "上传并解析"; }
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "上传并解析";
+  }
 };
 
 function renderUpRecords() {
@@ -498,14 +535,10 @@ function tab(name) {
       <div class="card-h"><h3>教师主观评分</h3><span class="sub">单指标评分参与最终成绩计算</span></div>
       <div class="card-b">
         <div class="hintbox" style="background:#f5f8ff;border:1px solid #dbe6fb;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.75;margin-bottom:14px">
-          <b>计分规则</b><br>
-          ① 只填下方单指标 → 用教师分替换该项 AI 分后重新加权，结果即为最终成绩<br>
-          ② 单指标 + 教师总分 → 先得「调整后 AI 分」，再按 <code>调整后AI×${(1 - w).toFixed(1)} + 教师总分×${w.toFixed(1)}</code> 融合<br>
-          ③ 只填教师总分 → <code>AI×(1−w) + 教师×w</code>（与原先一致）<br>
-          ④ 都不填 → 最终成绩 = AI 总分
+          <b>计分规则（按指标加权）</b><br>
+          给下面各项指标打分，系统按各项权重加权得出最终成绩；<br>
+          某项不填则沿用该项 AI 分数。
         </div>
-        <label class="f"><span>教师总评分（0-100）<span class="hint">留空则不参与融合</span></span>
-          <input id="tScore" type="number" min="0" max="100" step="0.5" value="${s.teacher_score ?? ""}" placeholder="留空表示不使用"></label>
         ${s.scores.map((x) => `<label class="f"><span>${esc(x.indicator_name)}<span class="hint">权重 ${x.weight}%　AI 给出 ${x.ai_score} 分</span></span>
           <input class="ind" data-name="${esc(x.indicator_name)}" data-weight="${x.weight}"
                  data-ai="${x.ai_score}" type="number" min="0" max="100" step="0.5"
@@ -524,17 +557,13 @@ function tab(name) {
       const anyT = items.some((x) => x.t !== null);
       let adj = null;
       if (anyT && tw > 0) adj = items.reduce((a, x) => a + (x.t !== null ? x.t : x.ai) * x.w, 0) / tw;
-      const base = adj !== null ? adj : Number(s.ai_total);
-      const ts = $("#tScore").value === "" ? null : Number($("#tScore").value);
-      const fin = ts === null ? base : base * (1 - w) + ts * w;
+      const fin = adj !== null ? adj : Number(s.ai_total);
       let txt = `AI 原分 <b>${s.ai_total}</b>`;
-      if (adj !== null) txt += ` → 单指标纠偏后 <b style="color:#1a56db">${adj.toFixed(1)}</b>`;
-      if (ts !== null) txt += `　教师总分 <b>${ts}</b>`;
-      txt += `　⇒ 预计最终成绩 <b style="color:#0b7a3b;font-size:14px">${fin.toFixed(1)}</b>`;
+      if (adj !== null) txt += ` → 按教师指标分加权后 <b style="color:#1a56db">${adj.toFixed(1)}</b>`;
+      txt += `　⇒ 预计最终成绩 <b style="color:#0b7a3b;font-size:14px">${(fin || 0).toFixed(1)}</b>`;
       $("#tPreview").innerHTML = txt;
     };
     $$(".ind").forEach((i) => (i.oninput = calc));
-    $("#tScore").oninput = calc;
     calc();
   }
   if (name === "text") {
@@ -550,12 +579,16 @@ async function saveTeacher(id) {
   const inds = $$(".ind").map((i) => ({ name: i.dataset.name, score: i.value === "" ? null : Number(i.value) }));
   const r = await api(`/api/submissions/${id}/teacher`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ teacher_score: $("#tScore").value === "" ? null : Number($("#tScore").value), teacher_comment: $("#tComment").value, indicators: inds }),
+    body: JSON.stringify({ teacher_comment: $("#tComment").value, indicators: inds }),
   });
   toast(r.adjusted
     ? `已保存：AI ${r.ai_total} → 单指标纠偏 ${r.ai_adjusted}，最终成绩 ${r.final_score}`
     : `已保存，最终成绩 ${r.final_score ?? "—"}`, "ok");
-  openDrawer(id);
+  // 保存后：保持「教师评分」页签重新渲染抽屉，并刷新列表，确保最终成绩立即反映
+  openDrawer(id, "teacher");
+  if (state.page === "eval") loadSubmissions();
+  if (state.page === "reports") loadReports();
+  if (state.page === "dashboard") loadDashboard();
 }
 
 /* ------------------------- 报表 ------------------------- */
@@ -766,13 +799,13 @@ $("#mask").addEventListener("click", () => { if ($("#modal").classList.contains(
 /* ------------------------- 学生端 ------------------------- */
 const ROLE_PAGES = {
   teacher: ["dashboard", "tasks", "upload", "eval", "reports", "rubric", "settings"],
-  student: ["student"],
+  student: ["stu-tasks", "student", "stu-mine"],
 };
 
 function switchRole() {
   state.role = state.role === "teacher" ? "student" : "teacher";
   applyRole();
-  go(state.role === "student" ? "student" : "dashboard");
+  go(state.role === "student" ? "stu-tasks" : "dashboard");
   toast(state.role === "student" ? "已切换到学生端" : "已切换到教师端", "ok");
 }
 
@@ -790,14 +823,14 @@ async function initStudentPage() {
   let tasks = [];
   try { tasks = await api("/api/tasks"); } catch (e) { tasks = []; }
   state.tasks = tasks;
+  if (state.stuTaskId == null && tasks.length) state.stuTaskId = tasks[0].id;
 
-  const sel = $("#stuTask");
-  if (sel) {
-    sel.innerHTML = tasks.length
-      ? tasks.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")
-      : '<option value="">（暂无教师发布的题目）</option>';
-    sel.onchange = renderStuTaskDesc;
-    renderStuTaskDesc();
+  renderStuTaskList();
+
+  const q = $("#stuTaskQ");
+  if (q && !q.dataset.bound) {
+    q.dataset.bound = "1";
+    q.oninput = () => renderStuTaskList();
   }
 
   const modeSel = $("#stuTaskMode");
@@ -808,6 +841,212 @@ async function initStudentPage() {
   }
 }
 
+/* 学生端「实训任务」页：卡片列表，点击进入提交 */
+async function loadStuTasks() {
+  let tasks = [];
+  try { tasks = await api("/api/tasks"); } catch (e) { tasks = []; }
+  state.tasks = tasks;
+  renderStuTaskGrid();
+  const q = $("#stuTasksQ");
+  if (q && !q.dataset.bound) {
+    q.dataset.bound = "1";
+    q.oninput = renderStuTaskGrid;
+  }
+  const rf = $("#stuTasksRefresh");
+  if (rf && !rf.dataset.bound) {
+    rf.dataset.bound = "1";
+    rf.onclick = loadStuTasks;
+  }
+}
+
+function renderStuTaskGrid() {
+  const box = $("#stuTaskGrid");
+  if (!box) return;
+  const kw = (($("#stuTasksQ") || {}).value || "").trim().toLowerCase();
+  const list = (state.tasks || []).filter((t) =>
+    !kw || String(t.name).toLowerCase().includes(kw) || String(t.course || "").toLowerCase().includes(kw));
+
+  if (!list.length) {
+    box.innerHTML = `<div class="empty">${(state.tasks || []).length ? "没有匹配的任务" : "老师还没有发布实训任务"}</div>`;
+    return;
+  }
+  box.innerHTML = list.map((t) => {
+    const reqs = String(t.requirements || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    return `<div class="stu-task-big" data-taskid="${t.id}">
+      <div class="stu-task-big-h">
+        <b>${esc(t.name)}</b>
+        <span class="badge info">${reqs.length} 条要求</span>
+      </div>
+      <div class="muted" style="font-size:12px;margin-bottom:8px">${esc(t.course || "未设置科目")}${t.count ? ` · ${t.count} 人已交` : ""}</div>
+      <div class="stu-task-big-d">${esc(String(t.description || "（无说明）").slice(0, 90))}${String(t.description || "").length > 90 ? "…" : ""}</div>
+      <div class="reqs">${reqs.slice(0, 3).map((r) => `<span><i>•</i>${esc(r)}</span>`).join("") || '<span class="muted">未设置要求条目</span>'}</div>
+      ${reqs.length > 3 ? `<div class="muted" style="font-size:11.5px;margin-top:5px">…共 ${reqs.length} 条</div>` : ""}
+      <div class="stu-task-big-foot"><button class="btn primary sm">提交这份作业 →</button></div>
+    </div>`;
+  }).join("");
+
+  box.querySelectorAll(".stu-task-big").forEach((el) => {
+    el.onclick = () => {
+      state.stuTaskId = Number(el.dataset.taskid);
+      go("student");
+      const modeSel = $("#stuTaskMode");
+      if (modeSel) { modeSel.value = "task"; applyStuMode(); }
+      setTimeout(() => { renderStuTaskList(); renderStuTaskDesc(); }, 120);
+    };
+  });
+}
+
+/* 学生端「我的作业」：按姓名/学号查询历史提交与成绩 */
+const STU_KEY = "traineval_student";
+
+function stuIdentity() {
+  let name = "", no = "";
+  try {
+    const saved = JSON.parse(localStorage.getItem(STU_KEY) || "{}");
+    name = saved.name || "";
+    no = saved.no || "";
+  } catch (e) {}
+  name = (($("#stuMineName") || {}).value || name || "").trim();
+  no = (($("#stuMineNo") || {}).value || no || "").trim();
+  return { name, no };
+}
+
+function rememberIdentity() {
+  const name = (($("#stuName") || {}).value || "").trim();
+  const no = (($("#stuNo") || {}).value || "").trim();
+  if (name || no) {
+    try { localStorage.setItem(STU_KEY, JSON.stringify({ name, no })); } catch (e) {}
+  }
+}
+
+async function loadStuMine() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STU_KEY) || "{}"); } catch (e) {}
+  if ($("#stuMineName") && !$("#stuMineName").value) $("#stuMineName").value = saved.name || "";
+  if ($("#stuMineNo") && !$("#stuMineNo").value) $("#stuMineNo").value = saved.no || "";
+
+  const btn = $("#stuMineQuery");
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = "1";
+    btn.onclick = () => loadStuMine();
+    ["#stuMineName", "#stuMineNo"].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.addEventListener("keydown", (e) => { if (e.key === "Enter") loadStuMine(); });
+    });
+  }
+  await renderStuMine();
+}
+
+async function renderStuMine() {
+  const { name, no } = stuIdentity();
+  const box = $("#stuMineList");
+  const stats = $("#stuMineStats");
+  if (!box) return;
+
+  let all = [];
+  try { all = await api("/api/submissions"); } catch (e) { all = []; }
+  const kw = (name || "").toLowerCase();
+  const numQ = (no || "").trim();
+  const hasQuery = !!(kw || numQ);
+  // 未填姓名/学号时展示全部记录，方便学生直接看到自己刚交的作业；填了则按身份过滤
+  const mine = hasQuery
+    ? all.filter((s) => {
+        const sn = String(s.student_name || "").toLowerCase();
+        const snum = String(s.student_no || "");
+        return (kw && sn.includes(kw)) || (numQ && snum.includes(numQ));
+      })
+    : all;
+
+  const scored = mine.filter((x) => x.final_score != null).map((x) => x.final_score);
+  const avg = scored.length ? (scored.reduce((a, b) => a + b, 0) / scored.length).toFixed(1) : "—";
+  const best = scored.length ? Math.max(...scored) : "—";
+  const pass = scored.length ? Math.round((scored.filter((x) => x >= 60).length / scored.length) * 100) : 0;
+  stats.innerHTML = `
+    <div class="card stat"><div class="k">提交份数</div><div class="v">${mine.length}<small>份</small></div><div class="d">已出分 ${scored.length} 份</div></div>
+    <div class="card stat"><div class="k">平均成绩</div><div class="v">${avg}<small>分</small></div><div class="d">最高 ${best}</div></div>
+    <div class="card stat"><div class="k">及格率</div><div class="v">${pass}<small>%</small></div><div class="d">≥60 分占比</div><div class="bar"><i style="width:${pass}%"></i></div></div>
+    <div class="card stat"><div class="k">${hasQuery ? "当前身份" : "当前范围"}</div>
+      <div class="v" style="font-size:15px">${esc(hasQuery ? (name || "—") : "全部记录")}</div>
+      <div class="d">${esc(hasQuery ? (no || "未填学号") : "填姓名可只看自己的")}</div></div>`;
+
+  if (!mine.length) {
+    box.innerHTML = hasQuery
+      ? `<div class="empty">没有找到「${esc(name || no)}」的提交记录。请确认姓名/学号与提交时一致，或先去「提交作业」交一份。</div>`
+      : `<div class="empty">系统里还没有任何提交记录，去「提交作业」交一份吧</div>`;
+    return;
+  }
+
+  const gradeOf = (t) => t == null ? "未评" : t >= 90 ? "优秀" : t >= 80 ? "良好" : t >= 70 ? "中等" : t >= 60 ? "及格" : "不及格";
+  box.innerHTML = `<table><thead><tr>
+    <th>实训任务</th><th>文件</th><th>提交时间</th><th>最终成绩</th><th>等级</th><th class="right">操作</th>
+  </tr></thead><tbody>
+  ${mine.map((s) => {
+    const g = gradeOf(s.final_score);
+    const color = GRADE_COLOR[g] || "#94a3b8";
+    return `<tr>
+      <td><b>${esc(s.task_name || "—")}</b></td>
+      <td>${s.file_count}</td>
+      <td class="muted" style="font-size:12px">${esc((s.created_at || "").slice(0, 16))}</td>
+      <td><b style="font-size:15px;color:${color}">${s.final_score == null ? "—" : s.final_score}</b></td>
+      <td><span class="badge" style="background:${color};color:#fff">${g}</span></td>
+      <td class="right"><button class="btn sm" data-act="stuViewResult" data-id="${s.id}">查看结果</button></td>
+    </tr>`;
+  }).join("")}
+  </tbody></table>`;
+}
+
+/* 学生端查看某次提交的评分结果 */
+async function stuViewResult(id) {
+  const ev = await api(`/api/submissions/${id}`);
+  go("student");
+  await new Promise((r) => setTimeout(r, 250));
+  const card = $("#stuResultCard");
+  if (card) card.style.display = "";
+  renderStuResult(Object.assign({}, {
+    engine: ev.engine, model: ev.model, ai_total: ev.ai_total,
+    final_score: ev.final_score, comment: ev.ai_comment || ev.comments || "",
+    scores: ev.scores || [], checks: ev.checks || [],
+  }));
+  const box = $("#stuResult");
+  if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* 学生端：教师任务卡片列表 */
+function renderStuTaskList() {
+  const box = $("#stuTaskList");
+  if (!box) return;
+  const kw = (($("#stuTaskQ") || {}).value || "").trim().toLowerCase();
+  const list = (state.tasks || []).filter((t) =>
+    !kw || String(t.name).toLowerCase().includes(kw) || String(t.course || "").toLowerCase().includes(kw));
+
+  if (!list.length) {
+    box.innerHTML = `<div class="empty">${(state.tasks || []).length ? "没有匹配的任务" : "老师还没有发布实训任务"}</div>`;
+    return;
+  }
+  box.innerHTML = list.map((t) => {
+    const reqs = String(t.requirements || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    const on = state.stuTaskId === t.id;
+    return `<div class="stu-task-card${on ? " on" : ""}" data-taskid="${t.id}">
+      <div class="stu-task-card-h">
+        <b>${esc(t.name)}</b>
+        ${on ? '<span class="stu-task-check">✓ 已选</span>' : ""}
+      </div>
+      <div class="muted" style="font-size:12px;margin-bottom:6px">${esc(t.course || "未设置科目")} · ${reqs.length} 条要求${t.count ? ` · ${t.count} 人已交` : ""}</div>
+      ${t.description ? `<div class="stu-task-card-d">${esc(String(t.description).slice(0, 80))}${String(t.description).length > 80 ? "…" : ""}</div>` : ""}
+      <div class="reqs">${reqs.slice(0, 3).map((r) => `<span><i>•</i>${esc(r)}</span>`).join("") || '<span class="muted">未设置要求条目</span>'}</div>
+      ${reqs.length > 3 ? `<div class="muted" style="font-size:11.5px;margin-top:4px">…共 ${reqs.length} 条要求</div>` : ""}
+    </div>`;
+  }).join("");
+
+  box.querySelectorAll(".stu-task-card").forEach((el) => {
+    el.onclick = () => {
+      state.stuTaskId = Number(el.dataset.taskid);
+      renderStuTaskList();
+      renderStuTaskDesc();
+    };
+  });
+}
+
 function applyStuMode() {
   const custom = ($("#stuTaskMode") || {}).value !== "task";
   const cb = $("#stuCustomBox"), tb = $("#stuTaskBox");
@@ -816,18 +1055,17 @@ function applyStuMode() {
 }
 
 function renderStuTaskDesc() {
-  const sel = $("#stuTask");
   const box = $("#stuTaskDesc");
-  if (!sel || !box) return;
-  const id = Number(sel.value);
-  const t = state.tasks.find((x) => x.id === id);
+  if (!box) return;
+  const t = state.tasks.find((x) => x.id === state.stuTaskId);
   if (!t) { box.innerHTML = ""; return; }
   const reqs = String(t.requirements || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
   box.innerHTML = `
+    <div class="stu-selected-bar">已选任务</div>
     <div class="stu-task-title">${esc(t.name)} <span class="muted">${esc(t.course || "")}</span></div>
-    <div class="stu-task-desc">${esc(t.description || "")}</div>
-    ${reqs.length ? `<div class="stu-req-h">实训要求（AI 将逐条核查）</div>
-      <ul class="stu-reqs">${reqs.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}`;
+    ${t.description ? `<div class="stu-task-desc">${esc(t.description)}</div>` : ""}
+    ${reqs.length ? `<div class="stu-req-h">实训要求（AI 将逐条核查，共 ${reqs.length} 条）</div>
+      <ul class="stu-reqs">${reqs.map((r, i) => `<li><b>${i + 1}.</b> ${esc(r)}</li>`).join("")}</ul>` : ""}`;
 }
 
 function stuAddFiles(list) {
@@ -854,6 +1092,7 @@ async function stuSubmit() {
   const name = $("#stuName").value.trim();
   const no = $("#stuNo").value.trim();
   const mode = ($("#stuTaskMode") || {}).value || "custom";
+  rememberIdentity();
 
   if (!name) return toast("请先填写姓名", "err");
   if (!state.stuFiles.length) return toast("请选择要提交的代码或报告", "err");
@@ -867,7 +1106,7 @@ async function stuSubmit() {
     // ① 确定题目：自拟则先建任务，否则用教师发布的
     let taskId;
     if (mode === "task") {
-      taskId = $("#stuTask").value;
+      taskId = state.stuTaskId;
       if (!taskId) throw new Error("请选择教师发布的题目");
     } else {
       const title = ($("#stuCustomName").value || "").trim() || "学生自拟题目";
@@ -889,30 +1128,87 @@ async function stuSubmit() {
       btn.textContent = "AI 识别评分中…";
     }
 
-    // ② 上传成果
-    const fd = new FormData();
-    fd.append("task_id", taskId);
-    fd.append("student_name", name);
-    fd.append("student_no", no);
-    state.stuFiles.forEach((f) => fd.append("files", f));
-    const up = await api("/api/submissions", { method: "POST", body: fd });
-    state.stuSid = up.id;
+    // ② 上传成果（可勾选"每个文件分别评分"）
+    const split = !!($("#stuSplit") && $("#stuSplit").checked) && state.stuFiles.length > 1;
 
-    // ③ 智能评价（评价接口只回总分与评语，指标明细与核查清单需再取一次详情）
-    const ev = await api(`/api/submissions/${up.id}/evaluate`, { method: "POST" });
-    let detail = null;
-    try { detail = await api(`/api/submissions/${up.id}`); } catch (e) { detail = null; }
-    renderStuResult(Object.assign({}, ev, {
-      scores: (detail && detail.scores) || ev.scores || [],
-      checks: (detail && detail.checks) || ev.checks || [],
-    }));
-    toast("评分完成", "ok");
+    if (split) {
+      const all = [];
+      const total = state.stuFiles.length;
+      for (let i = 0; i < total; i++) {
+        const f = state.stuFiles[i];
+        btn.textContent = `提交 ${i + 1}/${total}…`;
+        const fd = new FormData();
+        fd.append("task_id", taskId);
+        fd.append("student_name", `${name}-${f.name.replace(/\.[^.]+$/, "")}`);
+        fd.append("student_no", no);
+        fd.append("files", f);
+        const r = await api("/api/submissions", { method: "POST", body: fd });
+        all.push(r.id);
+      }
+      const results = [];
+      for (let i = 0; i < all.length; i++) {
+        btn.textContent = `评分 ${i + 1}/${all.length}…`;
+        const ev = await api(`/api/submissions/${all[i]}/evaluate`, { method: "POST" });
+        let detail = null;
+        try { detail = await api(`/api/submissions/${all[i]}`); } catch (e) { detail = null; }
+        results.push(Object.assign({}, ev, {
+          _label: state.stuFiles[i] ? state.stuFiles[i].name : `文件${i + 1}`,
+          scores: (detail && detail.scores) || [],
+          checks: (detail && detail.checks) || [],
+        }));
+      }
+      state.stuSid = all[0];
+      renderStuMulti(results);
+      toast(`已分别评价 ${results.length} 份成果`, "ok");
+    } else {
+      const fd = new FormData();
+      fd.append("task_id", taskId);
+      fd.append("student_name", name);
+      fd.append("student_no", no);
+      state.stuFiles.forEach((f) => fd.append("files", f));
+      const up = await api("/api/submissions", { method: "POST", body: fd });
+      state.stuSid = up.id;
+
+      // ③ 智能评价（评价接口只回总分与评语，指标明细与核查清单需再取一次详情）
+      const ev = await api(`/api/submissions/${up.id}/evaluate`, { method: "POST" });
+      let detail = null;
+      try { detail = await api(`/api/submissions/${up.id}`); } catch (e) { detail = null; }
+      renderStuResult(Object.assign({}, ev, {
+        scores: (detail && detail.scores) || ev.scores || [],
+        checks: (detail && detail.checks) || ev.checks || [],
+      }));
+      toast("评分完成", "ok");
+    }
   } catch (e) {
     toast(e.message || String(e), "err");
   } finally {
     btn.disabled = false;
     btn.textContent = oldText;
   }
+}
+
+function renderStuMulti(list) {
+  const card = $("#stuResultCard");
+  const box = $("#stuResult");
+  card.style.display = "";
+  $("#stuResultMeta").textContent = `共 ${list.length} 份成果，分别评分`;
+  const gradeOf = (t) => t >= 90 ? "优秀" : t >= 80 ? "良好" : t >= 70 ? "中等" : t >= 60 ? "及格" : "不及格";
+  box.innerHTML = list.map((ev) => {
+    const total = ev.final_score != null ? ev.final_score : (ev.ai_total || 0);
+    const grade = gradeOf(total);
+    const color = GRADE_COLOR[grade] || "#1a56db";
+    return `<div class="multi-item">
+      <div class="multi-head">
+        <b>${esc(ev._label || "")}</b>
+        <span class="stu-grade" style="background:${color}">${grade}</span>
+        <span class="multi-score" style="color:${color}">${total}</span>
+      </div>
+      <div class="muted" style="font-size:12.5px;margin-bottom:8px">${esc(ev.comment || "")}</div>
+      <div class="multi-ind">${(ev.scores || []).map((x) =>
+        `<span>${esc(x.indicator_name)} <b>${x.ai_score}</b></span>`).join("")}</div>
+      ${(ev.checks || []).length ? `<div class="muted" style="font-size:12px;margin-top:6px">核查 ${ev.checks.length} 条</div>` : ""}
+    </div>`;
+  }).join("");
 }
 
 function renderStuResult(ev) {

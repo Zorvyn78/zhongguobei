@@ -83,7 +83,7 @@ def chat(messages, cfg=None, temperature=None, timeout=None, model=None):
     body = {
         "model": model or cfg["model"],
         "messages": messages,
-        "temperature": cfg.get("temperature", 0.2) if temperature is None else temperature,
+        "temperature": cfg.get("temperature", 0) if temperature is None else temperature,
         "stream": False,
     }
     req = urllib.request.Request(

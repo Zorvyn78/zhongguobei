@@ -166,7 +166,7 @@ DEFAULT_CONFIG = {
     "base_url": "https://api.deepseek.com/v1",
     "api_key": "",
     "model": "deepseek-chat",
-    "temperature": 0.2,
+    "temperature": 0,
     "timeout": 60,
     "teacher_weight": 0.3,
     "vision_enabled": False,

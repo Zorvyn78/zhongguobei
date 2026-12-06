@@ -277,6 +277,31 @@ def evaluate(sub):
     text, feats = collect_features(files)
     cfg = db.load_config()
 
+    # 空内容兜底：文件为空、全为二进制或格式不支持时，明确告知原因，
+    # 避免被误判成"答非所问"（跑题）而给出误导性的评语
+    if not (text or "").strip():
+        names = "、".join(f.get("filename", "") for f in files) or "（无文件）"
+        return {
+            "engine": "rule", "model": "",
+            "scores": [{"indicator_id": ind.get("id"), "indicator_name": ind["name"],
+                        "weight": ind["weight"], "ai_score": 0.0,
+                        "reason": "未解析到可评价内容，该项计 0 分"} for ind in indicators],
+            "checks": [{
+                "kind": "要求覆盖", "title": "未解析到有效内容",
+                "level": "fail",
+                "detail": f"提交的文件（{names}）中未能提取到文本内容。"
+                          f"可能原因：文件为空、为二进制文件（如可执行程序/压缩包）、"
+                          f"或格式暂不支持。请提交代码源文件或文档后重新评分。",
+            }],
+            "comment": "本次提交未能解析到有效内容，无法进行评价。"
+                       "请确认提交的是代码源文件（.java/.py/.c/.cpp/.sql 等）"
+                       "或文档（.docx/.pdf/.txt/.md），且文件非空后重新提交。",
+            "ai_total": 0.0,
+            "step_json": {"coverage": [], "steps": {"level": "fail", "score": 0,
+                                                     "numbered": 0, "headings": 0, "markers": 0},
+                          "flaws": [], "features": feats, "text_len": 0},
+        }
+
     # 界面截图：开启视觉识别时用多模态模型补充文本证据（失败不影响主流程）
     if cfg.get("enabled") and cfg.get("api_key") and cfg.get("vision_enabled") and files:
         descs = []
@@ -407,7 +432,11 @@ def evaluate(sub):
                        + "（当前为本地规则引擎评分，配置大模型后可获得语义级评价。）")
 
     total_w = sum(r["weight"] for r in rows_out) or 1
-    ai_total = round(sum(r["ai_score"] * r["weight"] for r in rows_out) / total_w, 1)
+    # 大模型对同一输入存在小幅非确定性（实测 temperature=0 时仍有 ±3 分浮动），
+    # 因此总成绩取整到整数分，避免小数位放大波动观感；指标分同样取整。
+    for r in rows_out:
+        r["ai_score"] = float(round(r["ai_score"]))
+    ai_total = float(round(sum(r["ai_score"] * r["weight"] for r in rows_out) / total_w))
 
     step_json = {
         "coverage": coverage, "steps": steps, "flaws": flaws,

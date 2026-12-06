@@ -133,11 +133,24 @@ def summarize_code(text):
     n = len(lines)
     if n == 0:
         return {}
-    comment = sum(1 for ln in lines if ln.strip().startswith(("#", "//", "/*", "*", '"""', "'''")))
-    funcs = len(re.findall(r"(^\s*(?:def |class |function |public |private |protected |fn |func ))", text, re.M))
+    comment = sum(1 for ln in lines if ln.strip().startswith(("#", "//", "/*", "*", '"""', "\'\'\'")))
+
+    # 函数/类定义：按语言风格多模式匹配后按行首位置去重，覆盖 Python/Java/JS/Go/C/C++
+    pat_def = r"^\s*(?:def|class|function|fn|func)\s+\w+"                                   # Python / JS / Go
+    pat_mod = r"^\s*(?:public|private|protected|static|final|abstract|synchronized|override)\s+[^;=){}\n]*\w+\s*\("   # Java / C# 修饰符
+    pat_c = r"^\s*(?![/*#\s])(?:[A-Za-z_][\w:<>,]*[\s\*&]+)+[*&]*\w+\s*\([^;{}]*\)\s*(?:const\s*)?(?:\{|:|$)"     # C / C++ 返回类型 函数名(
+    func_pos = set()
+    for pat in (pat_def, pat_mod, pat_c):
+        for m in re.finditer(pat, text, re.M):
+            func_pos.add(m.start())
+    funcs = len(func_pos)
+
     branches = len(re.findall(r"\b(if|elif|else if|for|while|switch|case|try|except|catch)\b", text))
     todos = len(re.findall(r"\b(TODO|FIXME|XXX|待实现|未实现)\b", text, re.I))
-    debug = len(re.findall(r"\b(print|console\.log|System\.out\.println|var_dump)\s*\(", text))
+    debug = len(re.findall(
+        r"\b(?:print|println|printf|sprintf|fprintf|snprintf|cout|cerr|clog|echo|var_dump"
+        r"|console\.log|System\.out\.println)\b\s*(?:<<|\()",
+        text))
     return {
         "总行数": n,
         "注释行数": comment,

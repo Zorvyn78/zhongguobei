@@ -7,6 +7,28 @@ const GRADE_COLOR = { "优秀": "#1a56db", "良好": "#3b82f6", "中等": "#60a5
 const state = { tasks: [], rubrics: [], subs: [], current: null, uploads: [], page: "dashboard",
   role: "teacher", stuFiles: [], stuSid: null };
 
+/* 提交文件的类型识别：用于学生端展示"AI 识别到的作业类型" */
+const LANG_MAP = {
+  ".java": "Java", ".py": "Python", ".c": "C", ".cpp": "C++", ".cc": "C++", ".cxx": "C++",
+  ".h": "C/C++ 头文件", ".hpp": "C++ 头文件", ".cs": "C#", ".js": "JavaScript",
+  ".ts": "TypeScript", ".go": "Go", ".rs": "Rust", ".php": "PHP", ".rb": "Ruby",
+  ".kt": "Kotlin", ".swift": "Swift", ".sql": "SQL", ".html": "HTML", ".css": "CSS",
+  ".vue": "Vue", ".json": "JSON", ".xml": "XML", ".yml": "YAML", ".yaml": "YAML",
+  ".sh": "Shell", ".bat": "批处理", ".docx": "Word 报告", ".pdf": "PDF 报告",
+  ".txt": "文本", ".md": "Markdown", ".csv": "CSV", ".png": "截图", ".jpg": "截图",
+  ".jpeg": "截图",
+};
+const CODE_LANGS = ["Java", "Python", "C", "C++", "C#", "JavaScript", "TypeScript",
+  "Go", "Rust", "PHP", "Ruby", "Kotlin", "Swift", "C/C++ 头文件", "C++ 头文件"];
+
+function langOf(name) {
+  const m = String(name || "").toLowerCase().match(/\.[a-z0-9]+$/);
+  return m ? (LANG_MAP[m[0]] || m[0].toUpperCase().slice(1)) : "未知";
+}
+function isCodeLang(lang) {
+  return CODE_LANGS.includes(lang);
+}
+
 async function api(path, opts = {}) {
   const res = await fetch(path, opts);
   const ct = res.headers.get("content-type") || "";
@@ -800,9 +822,14 @@ function stuRenderFiles() {
   const box = $("#stuFileList");
   if (!box) return;
   box.innerHTML = state.stuFiles.length
-    ? state.stuFiles.map((f, i) => `<div class="filerow"><span>${esc(f.name)}</span>
-        <span class="muted mono">${(f.size / 1024).toFixed(1)} KB</span>
-        <button class="btn sm ghost" data-act="stuRmFile" data-id="${i}">移除</button></div>`).join("")
+    ? state.stuFiles.map((f, i) => {
+        const lang = langOf(f.name);
+        const cls = isCodeLang(lang) ? "lang-tag code" : "lang-tag";
+        return `<div class="filerow"><span class="${cls}">${esc(lang)}</span>
+          <span class="fname">${esc(f.name)}</span>
+          <span class="muted mono">${(f.size / 1024).toFixed(1)} KB</span>
+          <button class="btn sm ghost" data-act="stuRmFile" data-id="${i}">移除</button></div>`;
+      }).join("")
     : "";
 }
 
@@ -841,8 +868,10 @@ async function stuSubmit() {
 
 function renderStuResult(ev) {
   $("#stuResultCard").style.display = "";
-  $("#stuResultMeta").textContent = ev.engine === "llm"
-    ? `大模型评分 · ${ev.model || ""}` : "本地规则引擎评分";
+  const langSet = Array.from(new Set((state.stuFiles || []).map((f) => langOf(f.name))));
+  const langText = langSet.length ? ` · 识别类型：${langSet.join(" / ")}` : "";
+  $("#stuResultMeta").textContent = (ev.engine === "llm"
+    ? `大模型评分 · ${ev.model || ""}` : "本地规则引擎评分") + langText;
 
   const scores = ev.scores || [];
   const total = ev.final_score != null ? ev.final_score : (ev.ai_total || 0);

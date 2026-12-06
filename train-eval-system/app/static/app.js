@@ -4,7 +4,8 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const GRADE_COLOR = { "优秀": "#1a56db", "良好": "#3b82f6", "中等": "#60a5fa", "及格": "#f59e0b", "不及格": "#dc2626", "未评": "#cbd5e1" };
 
-const state = { tasks: [], rubrics: [], subs: [], current: null, uploads: [], page: "dashboard" };
+const state = { tasks: [], rubrics: [], subs: [], current: null, uploads: [], page: "dashboard",
+  role: "teacher", stuFiles: [], stuSid: null };
 
 async function api(path, opts = {}) {
   const res = await fetch(path, opts);
@@ -73,6 +74,7 @@ const PAGE_META = {
   reports: ["报表中心", "评价报告与科目统计报表，支持 Excel / PDF 导出"],
   rubric: ["评价指标", "自定义指标与权重，AI 评分与教师主观评分结合"],
   settings: ["系统设置", "大模型服务接入与评分策略配置"],
+  student: ["学生端 · 我的实训", "选择题目 → 提交代码或报告 → AI 自动识别并评分"],
 };
 const TOP_ACTIONS = {
   dashboard: `<button class="btn" data-act="go" data-page="upload">上传成果</button><button class="btn primary" data-act="go" data-page="eval">进入评价</button>`,
@@ -82,6 +84,7 @@ const TOP_ACTIONS = {
   reports: `<button class="btn" data-act="go" data-page="eval">评价列表</button>`,
   rubric: `<button class="btn primary" data-act="newRubric">+ 新建指标体系</button>`,
   settings: `<button class="btn" data-act="loadSettings">重新读取</button>`,
+  student: `<button class="btn" data-act="switchRole">⇄ 返回教师端</button>`,
 };
 
 const ACTIONS = {
@@ -108,6 +111,8 @@ const ACTIONS = {
   delRubric: (el) => delRubric(num(el)),
   rmIndRow: (el) => { el.closest(".ind-row").remove(); sumWeight(); },
   addIndRow: () => addIndRow(),
+  switchRole: () => switchRole(),
+  stuRmFile: (el) => { state.stuFiles.splice(num(el), 1); stuRenderFiles(); },
 };
 
 function num(el) {
@@ -147,6 +152,7 @@ function go(page) {
   if (page === "reports") loadReports();
   if (page === "rubric") loadRubrics();
   if (page === "settings") loadSettings();
+  if (page === "student") initStudentPage();
 }
 $$("#nav button").forEach((b) => (b.onclick = () => go(b.dataset.page)));
 
@@ -733,3 +739,147 @@ $("#mask").addEventListener("click", () => { if ($("#modal").classList.contains(
   if (p && PAGE_META[p]) go(p); else loadDashboard();
   if (q.get("sub")) setTimeout(() => openDrawer(Number(q.get("sub")), q.get("tab")), 600);
 })();
+
+/* ------------------------- 学生端 ------------------------- */
+const ROLE_PAGES = {
+  teacher: ["dashboard", "tasks", "upload", "eval", "reports", "rubric", "settings"],
+  student: ["student"],
+};
+
+function switchRole() {
+  state.role = state.role === "teacher" ? "student" : "teacher";
+  applyRole();
+  go(state.role === "student" ? "student" : "dashboard");
+  toast(state.role === "student" ? "已切换到学生端" : "已切换到教师端", "ok");
+}
+
+function applyRole() {
+  const pages = ROLE_PAGES[state.role] || ROLE_PAGES.teacher;
+  $$("#nav button").forEach((b) => {
+    b.style.display = pages.includes(b.dataset.page) ? "" : "none";
+  });
+  const btn = $("#roleBtn");
+  if (btn) btn.textContent = state.role === "student" ? "⇄ 切换到教师端" : "⇄ 切换到学生端";
+  document.body.classList.toggle("role-student", state.role === "student");
+}
+
+async function initStudentPage() {
+  let tasks = [];
+  try { tasks = await api("/api/tasks"); } catch (e) { tasks = []; }
+  state.tasks = tasks;
+  const sel = $("#stuTask");
+  if (!tasks.length) {
+    sel.innerHTML = '<option value="">（暂无实训题目）</option>';
+    $("#stuTaskDesc").innerHTML = '<div class="empty">教师尚未发布实训任务，请联系老师</div>';
+    return;
+  }
+  sel.innerHTML = tasks.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+  sel.onchange = renderStuTaskDesc;
+  renderStuTaskDesc();
+}
+
+function renderStuTaskDesc() {
+  const id = Number($("#stuTask").value);
+  const t = state.tasks.find((x) => x.id === id);
+  const box = $("#stuTaskDesc");
+  if (!t) { box.innerHTML = ""; return; }
+  const reqs = String(t.requirements || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  box.innerHTML = `
+    <div class="stu-task-title">${esc(t.name)} <span class="muted">${esc(t.course || "")}</span></div>
+    <div class="stu-task-desc">${esc(t.description || "")}</div>
+    ${reqs.length ? `<div class="stu-req-h">实训要求（AI 将逐条核查）</div>
+      <ul class="stu-reqs">${reqs.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}`;
+}
+
+function stuAddFiles(list) {
+  state.stuFiles.push(...Array.from(list));
+  stuRenderFiles();
+}
+
+function stuRenderFiles() {
+  const box = $("#stuFileList");
+  if (!box) return;
+  box.innerHTML = state.stuFiles.length
+    ? state.stuFiles.map((f, i) => `<div class="filerow"><span>${esc(f.name)}</span>
+        <span class="muted mono">${(f.size / 1024).toFixed(1)} KB</span>
+        <button class="btn sm ghost" data-act="stuRmFile" data-id="${i}">移除</button></div>`).join("")
+    : "";
+}
+
+async function stuSubmit() {
+  const taskId = $("#stuTask").value;
+  const name = $("#stuName").value.trim();
+  const no = $("#stuNo").value.trim();
+  if (!taskId) return toast("请先选择实训题目", "err");
+  if (!name) return toast("请填写姓名", "err");
+  if (!state.stuFiles.length) return toast("请选择要提交的代码或报告", "err");
+
+  const btn = $("#btnStuSubmit");
+  btn.disabled = true;
+  btn.textContent = "AI 识别评分中…";
+  try {
+    const fd = new FormData();
+    fd.append("task_id", taskId);
+    fd.append("student_name", name);
+    fd.append("student_no", no);
+    state.stuFiles.forEach((f) => fd.append("files", f));
+    const up = await api("/api/submissions", { method: "POST", body: fd });
+    state.stuSid = up.id;
+    const ev = await api(`/api/submissions/${up.id}/evaluate`, { method: "POST" });
+    renderStuResult(ev);
+    state.stuFiles = [];
+    stuRenderFiles();
+    $("#stuFileInput").value = "";
+    toast("评分完成", "ok");
+  } catch (e) {
+    toast(e.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "提交并智能评分";
+  }
+}
+
+function renderStuResult(ev) {
+  $("#stuResultCard").style.display = "";
+  $("#stuResultMeta").textContent = ev.engine === "llm"
+    ? `大模型评分 · ${ev.model || ""}` : "本地规则引擎评分";
+
+  const scores = ev.scores || [];
+  const total = ev.final_score != null ? ev.final_score : (ev.ai_total || 0);
+  const grade = total >= 90 ? "优秀" : total >= 80 ? "良好" : total >= 70 ? "中等" : total >= 60 ? "及格" : "不及格";
+  const color = GRADE_COLOR[grade] || "#1a56db";
+
+  $("#stuResult").innerHTML = `
+    <div class="stu-score">
+      <div class="stu-score-num" style="color:${color}">${total}</div>
+      <div class="stu-score-meta">
+        <div class="stu-grade" style="background:${color}">${grade}</div>
+        <div class="muted">${esc(ev.comment || "")}</div>
+      </div>
+    </div>
+    ${scores.length ? `<div class="stu-ind">${scores.map((x) => `
+      <div class="stu-ind-row">
+        <div class="stu-ind-name">${esc(x.indicator_name)} <span class="muted">权重 ${x.weight}</span></div>
+        <div class="stu-ind-bar"><i style="width:${Math.max(2, x.ai_score)}%;background:${color}"></i></div>
+        <div class="stu-ind-score">${x.ai_score}</div>
+        <div class="stu-ind-reason muted">${esc(x.reason || "")}</div>
+      </div>`).join("")}</div>` : ""}
+    ${(ev.checks || []).length ? `<div class="stu-checks">
+      <div class="stu-checks-h">智能核查清单（${ev.checks.length} 项）</div>
+      ${ev.checks.map((c) => `<div class="checkitem">
+        <div class="dot ${c.level === "pass" ? "pass" : c.level === "fail" ? "fail" : "warn"}"></div>
+        <div><div class="t">${esc(c.title)}</div><div class="d">${esc(c.detail || "")}</div></div>
+      </div>`).join("")}</div>` : ""}`;
+}
+
+/* 学生端事件绑定 */
+$("#roleBtn").onclick = () => switchRole();
+$("#stuDrop").onclick = () => $("#stuFileInput").click();
+$("#stuFileInput").onchange = (e) => stuAddFiles(e.target.files);
+["dragover", "dragenter"].forEach((ev) =>
+  $("#stuDrop").addEventListener(ev, (e) => { e.preventDefault(); $("#stuDrop").classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) =>
+  $("#stuDrop").addEventListener(ev, (e) => { e.preventDefault(); $("#stuDrop").classList.remove("over"); }));
+$("#stuDrop").addEventListener("drop", (e) => stuAddFiles(e.dataTransfer.files));
+$("#btnStuSubmit").onclick = () => stuSubmit();
+applyRole();

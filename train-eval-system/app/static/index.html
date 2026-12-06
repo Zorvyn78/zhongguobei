@@ -23,6 +23,7 @@
       <button data-page="rubric"><span class="ico">⚖</span>评价指标</button>
       <button data-page="settings"><span class="ico">⚙</span>系统设置</button>
     </nav>
+    <button id="roleBtn" class="role-btn" title="在教师端与学生端之间切换">⇄ 切换到学生端</button>
     <div class="foot">
       B/S 架构 · Python + FastAPI<br>
       运行环境：<b id="envTag">Windows</b><br>
@@ -217,6 +218,40 @@
               <div class="checkitem" style="margin-top:14px"><div class="dot warn"></div><div><div class="d">提示：接入视觉大模型后可进一步识别截图中的界面元素，本项目已预留图片解析入口。</div></div></div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- 学生端：选择题目 → 提交代码/报告 → AI 自动识别评分 -->
+      <section class="view" id="view-student">
+        <div class="grid g2">
+          <div class="card">
+            <div class="card-h"><h3>① 选择实训题目</h3><span class="sub">教师发布的任务</span></div>
+            <div class="card-b">
+              <label class="f"><span>实训任务</span><select id="stuTask"></select></label>
+              <div id="stuTaskDesc" class="stu-desc"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h3>② 提交我的成果</h3><span class="sub">代码或实验报告</span></div>
+            <div class="card-b">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <label class="f"><span>姓名</span><input id="stuName" placeholder="如：张三"></label>
+                <label class="f"><span>学号</span><input id="stuNo" placeholder="如：2023010123"></label>
+              </div>
+              <div class="drop" id="stuDrop">
+                <b>拖拽文件到此处，或点击选择</b>
+                <small>可提交：.java .py .docx .pdf .txt 等源码与报告</small>
+                <input type="file" id="stuFileInput" multiple hidden>
+              </div>
+              <div class="filelist" id="stuFileList"></div>
+              <button class="btn primary" id="btnStuSubmit" style="margin-top:14px;width:100%">提交并智能评分</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="stuResultCard" style="margin-top:16px;display:none">
+          <div class="card-h"><h3>③ 我的评分结果</h3><span class="sub" id="stuResultMeta"></span></div>
+          <div class="card-b" id="stuResult"></div>
         </div>
       </section>
     </div>

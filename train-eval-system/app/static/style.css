@@ -162,3 +162,37 @@ tbody tr:last-child td{border-bottom:0}
 pre.text{background:#0f172a;color:#cbd5e1;padding:14px;border-radius:11px;font-size:12px;line-height:1.7;max-height:420px;overflow:auto;white-space:pre-wrap;word-break:break-all}
 .skeleton{height:12px;border-radius:6px;background:linear-gradient(90deg,#eef2f8,#f7fafd,#eef2f8);background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{0%{background-position:0 0}100%{background-position:-200% 0}}
+
+/* ---------- 角色切换（教师端 / 学生端） ---------- */
+.role-btn{
+  margin:10px 13px 4px;padding:9px 12px;border:1px solid rgba(96,165,250,.35);
+  border-radius:9px;background:rgba(59,130,246,.14);color:#bcd4fa;
+  font-size:12.5px;cursor:pointer;transition:.16s;text-align:center;
+}
+.role-btn:hover{background:rgba(59,130,246,.28);color:#fff;border-color:rgba(96,165,250,.6)}
+body.role-student .brand .logo{background:linear-gradient(135deg,#10b981,#059669)}
+
+/* ---------- 学生端 ---------- */
+.stu-desc{margin-top:12px}
+.stu-task-title{font-weight:600;font-size:14.5px;margin-bottom:6px}
+.stu-task-title .muted{font-weight:400;font-size:12px}
+.stu-task-desc{color:var(--ink-2);font-size:13px;line-height:1.75;background:#f8fbff;
+  border:1px solid var(--line);border-radius:10px;padding:11px 13px;white-space:pre-wrap}
+.stu-req-h{margin:12px 0 6px;font-size:12.5px;color:var(--muted)}
+.stu-reqs{margin:0;padding-left:20px;color:var(--ink-2);font-size:12.5px;line-height:1.9}
+
+.stu-score{display:flex;gap:22px;align-items:center;padding:6px 4px 18px;border-bottom:1px solid var(--line)}
+.stu-score-num{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.stu-score-meta{flex:1;min-width:0}
+.stu-grade{display:inline-block;color:#fff;font-size:12px;padding:2px 10px;border-radius:20px;margin-bottom:6px}
+.stu-score-meta .muted{font-size:13px;line-height:1.75}
+.stu-ind{margin-top:16px;display:flex;flex-direction:column;gap:14px}
+.stu-ind-row{display:grid;grid-template-columns:190px 1fr 46px;gap:12px;align-items:center}
+.stu-ind-name{font-size:13px}
+.stu-ind-name .muted{font-size:11.5px}
+.stu-ind-bar{height:9px;border-radius:6px;background:#eef2f8;overflow:hidden}
+.stu-ind-bar i{display:block;height:100%;border-radius:6px}
+.stu-ind-score{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.stu-ind-reason{grid-column:2 / span 2;font-size:12px;margin-top:-6px}
+.stu-checks{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.stu-checks-h{font-size:12.5px;color:var(--muted);margin-bottom:6px}

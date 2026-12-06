@@ -221,18 +221,34 @@
         </div>
       </section>
 
-      <!-- 学生端：选择题目 → 提交代码/报告 → AI 自动识别评分 -->
+      <!-- 学生端：选择/自拟题目 → 提交代码/报告 → AI 自动识别评分 -->
       <section class="view" id="view-student">
         <div class="grid g2">
           <div class="card">
-            <div class="card-h"><h3>① 选择实训题目</h3><span class="sub">教师发布的任务</span></div>
+            <div class="card-h"><h3>① 题目要求</h3><span class="sub">可自拟题目，让 AI 按你的要求评分</span></div>
             <div class="card-b">
-              <label class="f"><span>实训任务</span><select id="stuTask"></select></label>
-              <div id="stuTaskDesc" class="stu-desc"></div>
+              <label class="f"><span>题目来源</span>
+                <select id="stuTaskMode">
+                  <option value="custom">自己填写题目要求（推荐）</option>
+                  <option value="task">选择教师发布的题目</option>
+                </select>
+              </label>
+
+              <div id="stuCustomBox">
+                <label class="f"><span>题目名称</span><input id="stuCustomName" placeholder="如：Java 数组转字符串"></label>
+                <label class="f"><span>题目要求<span class="hint">一行一条，AI 将逐条核查</span></span>
+                  <textarea id="stuCustomReq" rows="6" placeholder="实现 arrToString 方法把 int 数组转成字符串&#10;输出格式为 [1,2,3]，元素间用逗号分隔&#10;null 数组返回空字符串&#10;空数组返回 []"></textarea>
+                </label>
+              </div>
+
+              <div id="stuTaskBox" style="display:none">
+                <label class="f"><span>教师发布的题目</span><select id="stuTask"></select></label>
+                <div id="stuTaskDesc" class="stu-desc"></div>
+              </div>
             </div>
           </div>
           <div class="card">
-            <div class="card-h"><h3>② 提交我的成果</h3><span class="sub">代码或实验报告</span></div>
+            <div class="card-h"><h3>② 提交我的成果</h3><span class="sub">Java / Python / C / C++ 等</span></div>
             <div class="card-b">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
                 <label class="f"><span>姓名</span><input id="stuName" placeholder="如：张三"></label>
@@ -240,11 +256,12 @@
               </div>
               <div class="drop" id="stuDrop">
                 <b>拖拽文件到此处，或点击选择</b>
-                <small>可提交：.java .py .docx .pdf .txt 等源码与报告</small>
+                <small>可提交：.java .py .c .cpp .docx .pdf .txt 等源码与报告</small>
                 <input type="file" id="stuFileInput" multiple hidden>
               </div>
               <div class="filelist" id="stuFileList"></div>
               <button class="btn primary" id="btnStuSubmit" style="margin-top:14px;width:100%">提交并智能评分</button>
+              <div class="muted" style="font-size:12px;margin-top:8px">提交后文件会保留，可修改代码后再次提交重新评分</div>
             </div>
           </div>
         </div>

@@ -204,3 +204,8 @@ body.role-student .brand .logo{background:linear-gradient(135deg,#10b981,#059669
 .lang-tag{flex:0 0 auto;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:20px;
   background:#eef2f8;color:var(--ink-2);border:1px solid var(--line)}
 .lang-tag.code{background:var(--primary-50);color:var(--primary);border-color:#c7dbff}
+
+/* ---------- 学生端：自拟题目输入 ---------- */
+.f textarea{width:100%;padding:9px 11px;border:1px solid #d7e0ee;border-radius:9px;
+  font:13px/1.7 inherit;color:var(--ink);background:#fff;resize:vertical;min-height:110px}
+.f textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}

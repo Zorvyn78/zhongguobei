@@ -789,21 +789,37 @@ async function initStudentPage() {
   let tasks = [];
   try { tasks = await api("/api/tasks"); } catch (e) { tasks = []; }
   state.tasks = tasks;
+
   const sel = $("#stuTask");
-  if (!tasks.length) {
-    sel.innerHTML = '<option value="">（暂无实训题目）</option>';
-    $("#stuTaskDesc").innerHTML = '<div class="empty">教师尚未发布实训任务，请联系老师</div>';
-    return;
+  if (sel) {
+    sel.innerHTML = tasks.length
+      ? tasks.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("")
+      : '<option value="">（暂无教师发布的题目）</option>';
+    sel.onchange = renderStuTaskDesc;
+    renderStuTaskDesc();
   }
-  sel.innerHTML = tasks.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
-  sel.onchange = renderStuTaskDesc;
-  renderStuTaskDesc();
+
+  const modeSel = $("#stuTaskMode");
+  if (modeSel && !modeSel.dataset.bound) {
+    modeSel.dataset.bound = "1";
+    modeSel.onchange = () => applyStuMode();
+    applyStuMode();
+  }
+}
+
+function applyStuMode() {
+  const custom = ($("#stuTaskMode") || {}).value !== "task";
+  const cb = $("#stuCustomBox"), tb = $("#stuTaskBox");
+  if (cb) cb.style.display = custom ? "" : "none";
+  if (tb) tb.style.display = custom ? "none" : "";
 }
 
 function renderStuTaskDesc() {
-  const id = Number($("#stuTask").value);
-  const t = state.tasks.find((x) => x.id === id);
+  const sel = $("#stuTask");
   const box = $("#stuTaskDesc");
+  if (!sel || !box) return;
+  const id = Number(sel.value);
+  const t = state.tasks.find((x) => x.id === id);
   if (!t) { box.innerHTML = ""; return; }
   const reqs = String(t.requirements || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
   box.innerHTML = `
@@ -834,17 +850,45 @@ function stuRenderFiles() {
 }
 
 async function stuSubmit() {
-  const taskId = $("#stuTask").value;
   const name = $("#stuName").value.trim();
   const no = $("#stuNo").value.trim();
-  if (!taskId) return toast("请先选择实训题目", "err");
-  if (!name) return toast("请填写姓名", "err");
+  const mode = ($("#stuTaskMode") || {}).value || "custom";
+
+  if (!name) return toast("请先填写姓名", "err");
   if (!state.stuFiles.length) return toast("请选择要提交的代码或报告", "err");
 
   const btn = $("#btnStuSubmit");
   btn.disabled = true;
+  const oldText = btn.textContent;
   btn.textContent = "AI 识别评分中…";
+
   try {
+    // ① 确定题目：自拟则先建任务，否则用教师发布的
+    let taskId;
+    if (mode === "task") {
+      taskId = $("#stuTask").value;
+      if (!taskId) throw new Error("请选择教师发布的题目");
+    } else {
+      const title = ($("#stuCustomName").value || "").trim() || "学生自拟题目";
+      const reqs = ($("#stuCustomReq").value || "").trim();
+      if (!reqs) throw new Error("请填写题目要求，AI 需要据此评分");
+      btn.textContent = "创建题目中…";
+      const t = await api("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: title,
+          course: "学生自测",
+          description: reqs,
+          requirements: reqs,
+          rubric_id: 1,
+        }),
+      });
+      taskId = t.id;
+      btn.textContent = "AI 识别评分中…";
+    }
+
+    // ② 上传成果
     const fd = new FormData();
     fd.append("task_id", taskId);
     fd.append("student_name", name);
@@ -852,17 +896,16 @@ async function stuSubmit() {
     state.stuFiles.forEach((f) => fd.append("files", f));
     const up = await api("/api/submissions", { method: "POST", body: fd });
     state.stuSid = up.id;
+
+    // ③ 智能评价
     const ev = await api(`/api/submissions/${up.id}/evaluate`, { method: "POST" });
     renderStuResult(ev);
-    state.stuFiles = [];
-    stuRenderFiles();
-    $("#stuFileInput").value = "";
     toast("评分完成", "ok");
   } catch (e) {
-    toast(e.message, "err");
+    toast(e.message || String(e), "err");
   } finally {
     btn.disabled = false;
-    btn.textContent = "提交并智能评分";
+    btn.textContent = oldText;
   }
 }
 

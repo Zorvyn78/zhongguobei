@@ -438,6 +438,19 @@ def evaluate(sub):
         r["ai_score"] = float(round(r["ai_score"]))
     ai_total = float(round(sum(r["ai_score"] * r["weight"] for r in rows_out) / total_w))
 
+    # 任务未填写「实训要求」时，评分缺少验收基准：无法逐条核查覆盖度，
+    # 也无法判定是否跑题（实测同一份跑题作业，写了要求判 0 分，未写要求给到 76 分）
+    if not requirements:
+        warn = ("⚠️ 本任务未填写「实训要求」，系统无法逐条核查覆盖度与判定跑题，"
+                "本次评分仅依据成果自身质量，参考价值有限。请在「实训任务」中补全要求后重新评价。")
+        comment = (warn + " " + (comment or "")).strip()
+        chk_out.insert(0, {
+            "kind": "要求覆盖", "title": "任务缺少实训要求，无法核查",
+            "level": "warn",
+            "detail": "该实训任务的「实训要求」为空，系统无法逐条比对成果与要求，"
+                      "也无法判定成果是否答非所问。建议教师补全要求条目后重新评价。",
+        })
+
     step_json = {
         "coverage": coverage, "steps": steps, "flaws": flaws,
         "features": feats, "text_len": len(text),

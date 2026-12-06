@@ -272,6 +272,7 @@ async function editTask(id) {
   `, async () => {
     const payload = { name: $("#tName").value.trim(), course: $("#tCourse").value.trim(), description: $("#tDesc").value.trim(), requirements: $("#tReq").value.trim(), rubric_id: Number($("#tRubric").value) };
     if (!payload.name) return toast("请填写任务名称", "err");
+    if (!payload.requirements) return toast("请填写实训要求：逐条核查与跑题判定都依赖它，留空会导致评分不准", "err");
     if (id) await api(`/api/tasks/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     else await api("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     closeModal(); toast("已保存", "ok"); loadTasks();
